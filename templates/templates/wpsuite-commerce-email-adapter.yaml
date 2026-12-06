@@ -283,7 +283,7 @@ Resources:
   Adapter:
     Type: "AWS::Lambda::Function"
     Properties:
-      Runtime: "nodejs22.x"
+      Runtime: "nodejs26.x"
       Handler: "index.handler"
       MemorySize: 256
       Timeout: 30
@@ -402,7 +402,7 @@ Resources:
   SeedFunction:
     Type: "AWS::Lambda::Function"
     Properties:
-      Runtime: "nodejs22.x"
+      Runtime: "nodejs26.x"
       Handler: "index.seedHandler"
       MemorySize: 256
       Timeout: 60

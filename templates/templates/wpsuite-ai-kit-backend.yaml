@@ -15,6 +15,30 @@ Parameters:
     Default: "pc:5d8wq5hg1d54kb933ntenntiu"
     AllowedPattern: "^pc:[a-z0-9]+$"
     Description: "AWS Partner Revenue Measurement tag value for WP Suite Deployment Access resources."
+  McpBrokerPrincipalArn:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]{1,512}$"
+  McpBrokerWorkspaceId:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^[A-Za-z0-9_-]{1,96}$"
+  McpBrokerSiteId:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^[A-Za-z0-9_-]{1,96}$"
+  McpBrokerAccountId:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^[A-Za-z0-9_-]{1,128}$"
+  McpBrokerUserPoolId:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^[A-Za-z0-9-]+_[A-Za-z0-9]+$"
+  McpBrokerAdminGroup:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^[A-Za-z0-9_.@-]{1,128}$"
   IntegrationEventConsumersEnabled:
     Type: "String"
     Default: "auto"
@@ -41,6 +65,11 @@ Parameters:
     AllowedPattern: "^$|^\\s*\\{(?=[\\s\\S]*\"deploymentId\"\\s*:\\s*\"[A-Za-z0-9][A-Za-z0-9_.:@/\\-]{0,127}\")(?=[\\s\\S]*\"siteId\"\\s*:\\s*\"[A-Za-z0-9][A-Za-z0-9_.:@/\\-]{0,127}\")(?=[\\s\\S]*\"policyVersion\"\\s*:\\s*\"[A-Za-z0-9][A-Za-z0-9_.:@/\\-]{0,127}\")(?=[\\s\\S]*\"userPoolId\"\\s*:\\s*\"[a-z]{2}(?:-gov)?-[a-z]+-[0-9]_[A-Za-z0-9]+\")(?=[\\s\\S]*\"clientIds\"\\s*:\\s*\\[\\s*\"[A-Za-z0-9][A-Za-z0-9_.:@/\\-]{0,127}\"(?:\\s*,\\s*\"[A-Za-z0-9][A-Za-z0-9_.:@/\\-]{0,127}\")*\\s*\\])(?=[\\s\\S]*\"stripeAccountId\"\\s*:\\s*\"[A-Za-z0-9][A-Za-z0-9_.:@/\\-]{0,127}\")(?=[\\s\\S]*\"mode\"\\s*:\\s*\"(?:test|live)\")\\s*(?:\"(?:deploymentId|siteId|policyVersion|userPoolId|clientIds|stripeAccountId|mode)\"\\s*:\\s*(?:\"[A-Za-z0-9][A-Za-z0-9_.:@/\\-]{0,127}\"|\\[\\s*\"[A-Za-z0-9][A-Za-z0-9_.:@/\\-]{0,127}\"(?:\\s*,\\s*\"[A-Za-z0-9][A-Za-z0-9_.:@/\\-]{0,127}\")*\\s*\\]))(?:\\s*,\\s*(?:\"(?:deploymentId|siteId|policyVersion|userPoolId|clientIds|stripeAccountId|mode)\"\\s*:\\s*(?:\"[A-Za-z0-9][A-Za-z0-9_.:@/\\-]{0,127}\"|\\[\\s*\"[A-Za-z0-9][A-Za-z0-9_.:@/\\-]{0,127}\"(?:\\s*,\\s*\"[A-Za-z0-9][A-Za-z0-9_.:@/\\-]{0,127}\")*\\s*\\]))){6}\\s*\\}\\s*$"
     Description: "Optional compact non-secret Commerce access JSON. Qualify the resolved Lambda environment size before deployment."
     MaxLength: 1024
+  CommerceAnswersEntitlementsArn:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^arn:aws:lambda:[a-z0-9-]+:[0-9]{12}:function:[A-Za-z0-9_-]+$"
+    Description: "Exact same-account Commerce read-only Answers entitlement Lambda ARN."
   KnowledgeTaxonomyPathsMode:
     Type: "String"
     Default: "legacy"
@@ -51,7 +80,7 @@ Parameters:
     Description: "Category path rollout. Use ready only after all producers reconcile and Knowledge Base ingestion completes."
   TemplateVersion:
     Type: "String"
-    Default: "v1.1.19"
+    Default: "v1.1.33"
     Description: "Immutable WP Suite deployment template version."
   RuntimeArtifactRevision:
     Type: "String"
@@ -543,6 +572,44 @@ Conditions:
           -
             Ref: "CommerceKnowledgeAccessConfig"
           - ""
+  HasAnswersEntitlements:
+    Fn::And:
+      -
+        Condition: "HasCommerceKnowledgeAccessConfig"
+      -
+        Fn::Equals:
+          -
+            Fn::Select:
+              - 3
+              -
+                Fn::Split:
+                  - ":"
+                  -
+                    Fn::Join:
+                      - ""
+                      -
+                        -
+                          Ref: "CommerceAnswersEntitlementsArn"
+                        - ":::::"
+          -
+            Ref: "AWS::Region"
+      -
+        Fn::Equals:
+          -
+            Fn::Select:
+              - 4
+              -
+                Fn::Split:
+                  - ":"
+                  -
+                    Fn::Join:
+                      - ""
+                      -
+                        -
+                          Ref: "CommerceAnswersEntitlementsArn"
+                        - ":::::"
+          -
+            Ref: "AWS::AccountId"
   IntegrationConsumersActive:
     Fn::Or:
       -
@@ -1241,6 +1308,91 @@ Conditions:
         Condition: "TemplateEnabled"
       -
         Condition: "CreateLocalRecaptchaSecret"
+  SiteMcpAdminEnabled:
+    Fn::And:
+      -
+        Fn::Equals:
+          -
+            Ref: "Enabled"
+          - "true"
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "McpBrokerPrincipalArn"
+              - ""
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "McpBrokerWorkspaceId"
+              - ""
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "McpBrokerSiteId"
+              - ""
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "McpBrokerAccountId"
+              - ""
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "McpBrokerUserPoolId"
+              - ""
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "McpBrokerAdminGroup"
+              - ""
+  SiteMcpAdminLogsTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "SiteMcpAdminEnabled"
+  SiteMcpAdminRoleBoundaryTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "SiteMcpAdminEnabled"
+  SiteMcpAdminRoleTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "SiteMcpAdminEnabled"
+  SiteMcpAdminFunctionTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "SiteMcpAdminEnabled"
+  SiteMcpAdminInvokeRoleBoundaryTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "SiteMcpAdminEnabled"
+  SiteMcpAdminInvokeRoleTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "SiteMcpAdminEnabled"
   ChatStreamStateTableTemplateEnabledCondition:
     Fn::And:
       -
@@ -1668,6 +1820,32 @@ Conditions:
       -
         Condition: "WAFEnabled"
 Resources:
+  PublicAnswersBootstrap:
+    Type: "Custom::PublicAnswersBootstrap"
+    Properties:
+      ServiceToken:
+        Fn::GetAtt:
+          - "CustomResourceManager"
+          - "Arn"
+      BucketName:
+        Fn::If:
+          - "UseProvidedDocsBucket"
+          -
+            Ref: "DocsBucketName"
+          -
+            Ref: "DocsBucket"
+      ConfigPrefix:
+        Ref: "ConfigPrefix"
+      Environment:
+        Ref: "Environment"
+      Resource:
+        Fn::If:
+          - "UseCustomDomain"
+          -
+            Fn::Sub: "https://${ApiCustomDomainName}/external/answers/public/mcp"
+          -
+            Fn::Sub: "https://${RestApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/prod/external/answers/public/mcp"
+    Condition: "TemplateEnabled"
   AiHandlerFunctionLogGroup:
     Type: "AWS::Logs::LogGroup"
     Properties:
@@ -1978,6 +2156,126 @@ Resources:
       SourceArn:
         Fn::Sub: "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${RestApi}/prod/GET/meta/ucp-agent-profile"
     Condition: "TemplateEnabled"
+  ExternalAnswersPublicAdminGetInvokePermission:
+    Type: "AWS::Lambda::Permission"
+    Properties:
+      FunctionName:
+        Ref: "AiHandlerFunction"
+      Action: "lambda:InvokeFunction"
+      Principal: "apigateway.amazonaws.com"
+      SourceAccount:
+        Ref: "AWS::AccountId"
+      SourceArn:
+        Fn::Sub: "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${RestApi}/prod/GET/admin/kb/external-answers/public"
+    Condition: "TemplateEnabled"
+  ExternalAnswersPublicAdminPutInvokePermission:
+    Type: "AWS::Lambda::Permission"
+    Properties:
+      FunctionName:
+        Ref: "AiHandlerFunction"
+      Action: "lambda:InvokeFunction"
+      Principal: "apigateway.amazonaws.com"
+      SourceAccount:
+        Ref: "AWS::AccountId"
+      SourceArn:
+        Fn::Sub: "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${RestApi}/prod/PUT/admin/kb/external-answers/public"
+    Condition: "TemplateEnabled"
+  ExternalAnswersApiInvokePermission:
+    Type: "AWS::Lambda::Permission"
+    Properties:
+      FunctionName:
+        Ref: "AiHandlerFunction"
+      Action: "lambda:InvokeFunction"
+      Principal: "apigateway.amazonaws.com"
+      SourceAccount:
+        Ref: "AWS::AccountId"
+      SourceArn:
+        Fn::Sub: "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${RestApi}/prod/POST/external/answers/v1"
+    Condition: "TemplateEnabled"
+  ExternalAnswersMcpInvokePermission:
+    Type: "AWS::Lambda::Permission"
+    Properties:
+      FunctionName:
+        Ref: "AiHandlerFunction"
+      Action: "lambda:InvokeFunction"
+      Principal: "apigateway.amazonaws.com"
+      SourceAccount:
+        Ref: "AWS::AccountId"
+      SourceArn:
+        Fn::Sub: "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${RestApi}/prod/POST/external/answers/mcp"
+    Condition: "TemplateEnabled"
+  ExternalAnswersStreamInvokePermission:
+    Type: "AWS::Lambda::Permission"
+    Properties:
+      FunctionName:
+        Ref: "AiHandlerFunction"
+      Action: "lambda:InvokeFunction"
+      Principal: "apigateway.amazonaws.com"
+      SourceAccount:
+        Ref: "AWS::AccountId"
+      SourceArn:
+        Fn::Sub: "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${RestApi}/prod/GET/external/answers/mcp"
+    Condition: "TemplateEnabled"
+  ExternalAnswersMetadataInvokePermission:
+    Type: "AWS::Lambda::Permission"
+    Properties:
+      FunctionName:
+        Ref: "AiHandlerFunction"
+      Action: "lambda:InvokeFunction"
+      Principal: "apigateway.amazonaws.com"
+      SourceAccount:
+        Ref: "AWS::AccountId"
+      SourceArn:
+        Fn::Sub: "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${RestApi}/prod/GET/.well-known/oauth-protected-resource/external/answers/mcp"
+    Condition: "TemplateEnabled"
+  ExternalAnswersOAuthInvokePermission:
+    Type: "AWS::Lambda::Permission"
+    Properties:
+      FunctionName:
+        Ref: "AiHandlerFunction"
+      Action: "lambda:InvokeFunction"
+      Principal: "apigateway.amazonaws.com"
+      SourceAccount:
+        Ref: "AWS::AccountId"
+      SourceArn:
+        Fn::Sub: "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${RestApi}/prod/GET/.well-known/oauth-authorization-server/external/answers/oauth"
+    Condition: "TemplateEnabled"
+  ExternalAnswersAnonymousApiInvokePermission:
+    Type: "AWS::Lambda::Permission"
+    Properties:
+      FunctionName:
+        Ref: "AiHandlerFunction"
+      Action: "lambda:InvokeFunction"
+      Principal: "apigateway.amazonaws.com"
+      SourceAccount:
+        Ref: "AWS::AccountId"
+      SourceArn:
+        Fn::Sub: "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${RestApi}/prod/POST/external/answers/public/v1"
+    Condition: "TemplateEnabled"
+  ExternalAnswersAnonymousMcpInvokePermission:
+    Type: "AWS::Lambda::Permission"
+    Properties:
+      FunctionName:
+        Ref: "AiHandlerFunction"
+      Action: "lambda:InvokeFunction"
+      Principal: "apigateway.amazonaws.com"
+      SourceAccount:
+        Ref: "AWS::AccountId"
+      SourceArn:
+        Fn::Sub: "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${RestApi}/prod/POST/external/answers/public/mcp"
+    Condition: "TemplateEnabled"
+  ExternalAnswersAnonymousStreamInvokePermission:
+    Type: "AWS::Lambda::Permission"
+    Properties:
+      FunctionName:
+        Ref: "AiHandlerFunction"
+      Action: "lambda:InvokeFunction"
+      Principal: "apigateway.amazonaws.com"
+      SourceAccount:
+        Ref: "AWS::AccountId"
+      SourceArn:
+        Fn::Sub: "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${RestApi}/prod/GET/external/answers/public/mcp"
+    Condition: "TemplateEnabled"
   ApiAuthorizerAttachment:
     Type: "Custom::ApiAuthorizerAttachment"
     Properties:
@@ -2191,6 +2489,16 @@ Resources:
           IntegrationUri:
             Fn::Sub: "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AiHandlerFunction.Arn}/invocations"
         -
+          Path: "/admin/kb/external-answers"
+          Method: "GET"
+          IntegrationUri:
+            Fn::Sub: "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AiHandlerFunction.Arn}/invocations"
+        -
+          Path: "/admin/kb/external-answers"
+          Method: "PUT"
+          IntegrationUri:
+            Fn::Sub: "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AiHandlerFunction.Arn}/invocations"
+        -
           Path: "/admin/conversation-profile"
           Method: "GET"
           IntegrationUri:
@@ -2256,6 +2564,16 @@ Resources:
           IntegrationUri:
             Fn::Sub: "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AiHandlerFunction.Arn}/invocations"
         -
+          Path: "/admin/kb/external-answers/public"
+          Method: "GET"
+          IntegrationUri:
+            Fn::Sub: "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AiHandlerFunction.Arn}/invocations"
+        -
+          Path: "/admin/kb/external-answers/public"
+          Method: "PUT"
+          IntegrationUri:
+            Fn::Sub: "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AiHandlerFunction.Arn}/invocations"
+        -
           Path: "/admin/kb/automation/pairing-codes"
           Method: "POST"
           IntegrationUri:
@@ -2281,6 +2599,46 @@ Resources:
           Method: "POST"
           IntegrationUri:
             Fn::Sub: "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${KnowledgeAutomationHandlerFunction.Arn}/invocations"
+        -
+          Path: "/external/answers/v1"
+          Method: "POST"
+          IntegrationUri:
+            Fn::Sub: "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AiHandlerFunction.Arn}/invocations"
+        -
+          Path: "/external/answers/mcp"
+          Method: "POST"
+          IntegrationUri:
+            Fn::Sub: "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AiHandlerFunction.Arn}/invocations"
+        -
+          Path: "/external/answers/mcp"
+          Method: "GET"
+          IntegrationUri:
+            Fn::Sub: "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AiHandlerFunction.Arn}/invocations"
+        -
+          Path: "/.well-known/oauth-protected-resource/external/answers/mcp"
+          Method: "GET"
+          IntegrationUri:
+            Fn::Sub: "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AiHandlerFunction.Arn}/invocations"
+        -
+          Path: "/.well-known/oauth-authorization-server/external/answers/oauth"
+          Method: "GET"
+          IntegrationUri:
+            Fn::Sub: "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AiHandlerFunction.Arn}/invocations"
+        -
+          Path: "/external/answers/public/v1"
+          Method: "POST"
+          IntegrationUri:
+            Fn::Sub: "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AiHandlerFunction.Arn}/invocations"
+        -
+          Path: "/external/answers/public/mcp"
+          Method: "POST"
+          IntegrationUri:
+            Fn::Sub: "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AiHandlerFunction.Arn}/invocations"
+        -
+          Path: "/external/answers/public/mcp"
+          Method: "GET"
+          IntegrationUri:
+            Fn::Sub: "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AiHandlerFunction.Arn}/invocations"
       AutomationEndpoints:
         -
           Path: "/automation/kb/keys/rotate"
@@ -2309,7 +2667,7 @@ Resources:
             Fn::Sub: "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${KnowledgeAutomationHandlerFunction.Arn}/invocations"
       AutomationAuthorizerId:
         Ref: "KnowledgeAutomationRequestAuthorizer"
-      CorsPolicyRevision: "method-union-v1"
+      CorsPolicyRevision: "external-answers-v2"
       ApiSchemaVersion:
         Ref: "ApiSchemaVersion"
     Condition: "TemplateEnabled"
@@ -2341,6 +2699,45 @@ Resources:
       - "GuidedSetupAgentProfileInvokePermission"
       - "GuidedSetupPreviewInvokePermission"
     Condition: "RestApiDeploymentCommerceKnowledgeAccessV1TemplateEnabledCondition"
+  RestApiDeploymentExternalAnswersV1:
+    Type: "AWS::ApiGateway::Deployment"
+    Properties:
+      RestApiId:
+        Ref: "RestApi"
+      Description: "Opt-in Answers consumer API revision 1"
+    DependsOn:
+      - "AiHandlerFunction"
+      - "ApiAuthorizerAttachment"
+      - "ExternalAnswersApiInvokePermission"
+      - "ExternalAnswersMcpInvokePermission"
+      - "ExternalAnswersMetadataInvokePermission"
+      - "ExternalAnswersOAuthInvokePermission"
+      - "ExternalAnswersStreamInvokePermission"
+      - "GuidedSetupAgentProfileInvokePermission"
+      - "GuidedSetupPreviewInvokePermission"
+    Condition: "TemplateEnabled"
+  RestApiDeploymentExternalAnswersV2:
+    Type: "AWS::ApiGateway::Deployment"
+    Properties:
+      RestApiId:
+        Ref: "RestApi"
+      Description: "Opt-in Answers public and OAuth API revision 2"
+    DependsOn:
+      - "AiHandlerFunction"
+      - "ApiAuthorizerAttachment"
+      - "ExternalAnswersAnonymousApiInvokePermission"
+      - "ExternalAnswersAnonymousMcpInvokePermission"
+      - "ExternalAnswersAnonymousStreamInvokePermission"
+      - "ExternalAnswersApiInvokePermission"
+      - "ExternalAnswersMcpInvokePermission"
+      - "ExternalAnswersMetadataInvokePermission"
+      - "ExternalAnswersOAuthInvokePermission"
+      - "ExternalAnswersPublicAdminGetInvokePermission"
+      - "ExternalAnswersPublicAdminPutInvokePermission"
+      - "ExternalAnswersStreamInvokePermission"
+      - "GuidedSetupAgentProfileInvokePermission"
+      - "GuidedSetupPreviewInvokePermission"
+    Condition: "TemplateEnabled"
   ApiStage:
     Type: "AWS::ApiGateway::Stage"
     Properties:
@@ -2348,12 +2745,7 @@ Resources:
         Ref: "RestApi"
       StageName: "prod"
       DeploymentId:
-        Fn::If:
-          - "HasCommerceKnowledgeAccessConfig"
-          -
-            Ref: "RestApiDeploymentCommerceKnowledgeAccessV1"
-          -
-            Ref: "RestApiDeploymentCorsMethodUnion"
+        Ref: "RestApiDeploymentExternalAnswersV2"
       TracingEnabled: false
       AccessLogSetting:
         DestinationArn:
@@ -2652,6 +3044,54 @@ Resources:
           MetricsEnabled: false
         -
           ResourcePath: "/admin/kb/commerce-access"
+          HttpMethod: "PUT"
+          ThrottlingBurstLimit:
+            Fn::If:
+              - "HasAdminThrottling"
+              -
+                Ref: "AdminApiBurstLimit"
+              -
+                Ref: "AWS::NoValue"
+          ThrottlingRateLimit:
+            Fn::If:
+              - "HasAdminThrottling"
+              -
+                Ref: "AdminApiRateLimit"
+              -
+                Ref: "AWS::NoValue"
+          LoggingLevel:
+            Fn::If:
+              - "CondEnableDetailedApiLogging"
+              - "INFO"
+              - "ERROR"
+          DataTraceEnabled: false
+          MetricsEnabled: false
+        -
+          ResourcePath: "/admin/kb/external-answers"
+          HttpMethod: "GET"
+          ThrottlingBurstLimit:
+            Fn::If:
+              - "HasAdminThrottling"
+              -
+                Ref: "AdminApiBurstLimit"
+              -
+                Ref: "AWS::NoValue"
+          ThrottlingRateLimit:
+            Fn::If:
+              - "HasAdminThrottling"
+              -
+                Ref: "AdminApiRateLimit"
+              -
+                Ref: "AWS::NoValue"
+          LoggingLevel:
+            Fn::If:
+              - "CondEnableDetailedApiLogging"
+              - "INFO"
+              - "ERROR"
+          DataTraceEnabled: false
+          MetricsEnabled: false
+        -
+          ResourcePath: "/admin/kb/external-answers"
           HttpMethod: "PUT"
           ThrottlingBurstLimit:
             Fn::If:
@@ -2987,6 +3427,54 @@ Resources:
           DataTraceEnabled: false
           MetricsEnabled: false
         -
+          ResourcePath: "/admin/kb/external-answers/public"
+          HttpMethod: "GET"
+          ThrottlingBurstLimit:
+            Fn::If:
+              - "HasAdminThrottling"
+              -
+                Ref: "AdminApiBurstLimit"
+              -
+                Ref: "AWS::NoValue"
+          ThrottlingRateLimit:
+            Fn::If:
+              - "HasAdminThrottling"
+              -
+                Ref: "AdminApiRateLimit"
+              -
+                Ref: "AWS::NoValue"
+          LoggingLevel:
+            Fn::If:
+              - "CondEnableDetailedApiLogging"
+              - "INFO"
+              - "ERROR"
+          DataTraceEnabled: false
+          MetricsEnabled: false
+        -
+          ResourcePath: "/admin/kb/external-answers/public"
+          HttpMethod: "PUT"
+          ThrottlingBurstLimit:
+            Fn::If:
+              - "HasAdminThrottling"
+              -
+                Ref: "AdminApiBurstLimit"
+              -
+                Ref: "AWS::NoValue"
+          ThrottlingRateLimit:
+            Fn::If:
+              - "HasAdminThrottling"
+              -
+                Ref: "AdminApiRateLimit"
+              -
+                Ref: "AWS::NoValue"
+          LoggingLevel:
+            Fn::If:
+              - "CondEnableDetailedApiLogging"
+              - "INFO"
+              - "ERROR"
+          DataTraceEnabled: false
+          MetricsEnabled: false
+        -
           ResourcePath: "/admin/kb/automation/pairing-codes"
           HttpMethod: "POST"
           ThrottlingBurstLimit:
@@ -3208,6 +3696,70 @@ Resources:
               - "CondEnableDetailedApiLogging"
               - "INFO"
               - "ERROR"
+          DataTraceEnabled: false
+          MetricsEnabled: true
+        -
+          ResourcePath: "/~1external~1answers~1v1"
+          HttpMethod: "POST"
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 2
+          LoggingLevel: "ERROR"
+          DataTraceEnabled: false
+          MetricsEnabled: true
+        -
+          ResourcePath: "/~1external~1answers~1mcp"
+          HttpMethod: "POST"
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 2
+          LoggingLevel: "ERROR"
+          DataTraceEnabled: false
+          MetricsEnabled: true
+        -
+          ResourcePath: "/~1external~1answers~1mcp"
+          HttpMethod: "GET"
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 2
+          LoggingLevel: "ERROR"
+          DataTraceEnabled: false
+          MetricsEnabled: true
+        -
+          ResourcePath: "/~1.well-known~1oauth-protected-resource~1external~1answers~1mcp"
+          HttpMethod: "GET"
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 2
+          LoggingLevel: "ERROR"
+          DataTraceEnabled: false
+          MetricsEnabled: true
+        -
+          ResourcePath: "/~1.well-known~1oauth-authorization-server~1external~1answers~1oauth"
+          HttpMethod: "GET"
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 2
+          LoggingLevel: "ERROR"
+          DataTraceEnabled: false
+          MetricsEnabled: true
+        -
+          ResourcePath: "/~1external~1answers~1public~1v1"
+          HttpMethod: "POST"
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 2
+          LoggingLevel: "ERROR"
+          DataTraceEnabled: false
+          MetricsEnabled: true
+        -
+          ResourcePath: "/~1external~1answers~1public~1mcp"
+          HttpMethod: "POST"
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 2
+          LoggingLevel: "ERROR"
+          DataTraceEnabled: false
+          MetricsEnabled: true
+        -
+          ResourcePath: "/~1external~1answers~1public~1mcp"
+          HttpMethod: "GET"
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 2
+          LoggingLevel: "ERROR"
           DataTraceEnabled: false
           MetricsEnabled: true
       Tags:
@@ -3589,6 +4141,114 @@ Resources:
                 CloudWatchMetricsEnabled: true
                 MetricName:
                   Fn::Sub: "${AppName}-public-blocked"
+            -
+              Ref: "AWS::NoValue"
+        -
+          Fn::If:
+            - "HasPublicAllowedIPs"
+            -
+              Name: "DenyExternalAnswersIfNotInAllowlist"
+              Priority: 301
+              Statement:
+                AndStatement:
+                  Statements:
+                    -
+                      NotStatement:
+                        Statement:
+                          IPSetReferenceStatement:
+                            ARN:
+                              Fn::GetAtt:
+                                - "PublicAllowedIPSet"
+                                - "IPSetArn"
+                    -
+                      ByteMatchStatement:
+                        SearchString: "/external/answers"
+                        FieldToMatch:
+                          UriPath: {}
+                        TextTransformations:
+                          -
+                            Priority: 0
+                            Type: "NONE"
+                        PositionalConstraint: "STARTS_WITH"
+              Action:
+                Block: {}
+              VisibilityConfig:
+                SampledRequestsEnabled: true
+                CloudWatchMetricsEnabled: true
+                MetricName:
+                  Fn::Sub: "${AppName}-external-answers-blocked"
+            -
+              Ref: "AWS::NoValue"
+        -
+          Fn::If:
+            - "HasPublicAllowedIPs"
+            -
+              Name: "DenyExternalAnswersDiscoveryIfNotInAllowlist"
+              Priority: 302
+              Statement:
+                AndStatement:
+                  Statements:
+                    -
+                      NotStatement:
+                        Statement:
+                          IPSetReferenceStatement:
+                            ARN:
+                              Fn::GetAtt:
+                                - "PublicAllowedIPSet"
+                                - "IPSetArn"
+                    -
+                      ByteMatchStatement:
+                        SearchString: "/.well-known/oauth-protected-resource/external/answers"
+                        FieldToMatch:
+                          UriPath: {}
+                        TextTransformations:
+                          -
+                            Priority: 0
+                            Type: "NONE"
+                        PositionalConstraint: "STARTS_WITH"
+              Action:
+                Block: {}
+              VisibilityConfig:
+                SampledRequestsEnabled: true
+                CloudWatchMetricsEnabled: true
+                MetricName:
+                  Fn::Sub: "${AppName}-external-answers-discovery-blocked"
+            -
+              Ref: "AWS::NoValue"
+        -
+          Fn::If:
+            - "HasPublicAllowedIPs"
+            -
+              Name: "DenyExternalAnswersOAuthIfNotInAllowlist"
+              Priority: 303
+              Statement:
+                AndStatement:
+                  Statements:
+                    -
+                      NotStatement:
+                        Statement:
+                          IPSetReferenceStatement:
+                            ARN:
+                              Fn::GetAtt:
+                                - "PublicAllowedIPSet"
+                                - "IPSetArn"
+                    -
+                      ByteMatchStatement:
+                        SearchString: "/.well-known/oauth-authorization-server/external/answers"
+                        FieldToMatch:
+                          UriPath: {}
+                        TextTransformations:
+                          -
+                            Priority: 0
+                            Type: "NONE"
+                        PositionalConstraint: "STARTS_WITH"
+              Action:
+                Block: {}
+              VisibilityConfig:
+                SampledRequestsEnabled: true
+                CloudWatchMetricsEnabled: true
+                MetricName:
+                  Fn::Sub: "${AppName}-external-answers-oauth-blocked"
             -
               Ref: "AWS::NoValue"
         -
@@ -4618,7 +5278,7 @@ Resources:
                 Ref: "ArtifactRootPrefix"
               - "wpsuite-ai-kit/functions/code-interpreter-broker.zip"
       Handler: "dist/handler.handler"
-      Runtime: "nodejs24.x"
+      Runtime: "nodejs26.x"
       Architectures:
         - "arm64"
       MemorySize: 256
@@ -4719,6 +5379,16 @@ Resources:
                   - "logs:CreateLogStream"
                   - "logs:PutLogEvents"
                 Resource: "*"
+              -
+                Fn::If:
+                  - "HasAnswersEntitlements"
+                  -
+                    Effect: "Allow"
+                    Action: "lambda:InvokeFunction"
+                    Resource:
+                      Ref: "CommerceAnswersEntitlementsArn"
+                  -
+                    Ref: "AWS::NoValue"
               -
                 Effect: "Allow"
                 Action:
@@ -4970,7 +5640,7 @@ Resources:
                 Ref: "ArtifactRootPrefix"
               - "wpsuite-ai-kit/functions/ai-handler-catalog-links.zip"
       Handler: "dist/handler.handler"
-      Runtime: "nodejs24.x"
+      Runtime: "nodejs26.x"
       Architectures:
         - "arm64"
       MemorySize:
@@ -5064,6 +5734,20 @@ Resources:
             Ref: "RecaptchaSiteKey"
           RECAPTCHA_SCORE_THRESHOLD:
             Ref: "RecaptchaScoreThreshold"
+          ANSWERS_ENTITLEMENTS_ARN:
+            Fn::If:
+              - "HasAnswersEntitlements"
+              -
+                Ref: "CommerceAnswersEntitlementsArn"
+              -
+                Ref: "AWS::NoValue"
+          ANSWERS_ADMIN_POOL_ID:
+            Fn::If:
+              - "UseAdminCognito"
+              -
+                Ref: "AdminCognitoUserPoolId"
+              -
+                Ref: "AWS::NoValue"
           COMMERCE_KNOWLEDGE_ACCESS_CONFIG:
             Fn::If:
               - "HasCommerceKnowledgeAccessConfig"
@@ -5335,7 +6019,7 @@ Resources:
                 Ref: "ArtifactRootPrefix"
               - "wpsuite-ai-kit/functions/knowledge-automation-handler.zip"
       Handler: "dist/handler.handler"
-      Runtime: "nodejs24.x"
+      Runtime: "nodejs26.x"
       Architectures:
         - "arm64"
       MemorySize: 512
@@ -5515,7 +6199,7 @@ Resources:
                 Ref: "ArtifactRootPrefix"
               - "wpsuite-ai-kit/functions/knowledge-automation-authorizer.zip"
       Handler: "dist/handler.handler"
-      Runtime: "nodejs24.x"
+      Runtime: "nodejs26.x"
       Architectures:
         - "arm64"
       MemorySize: 256
@@ -5750,7 +6434,7 @@ Resources:
                 Ref: "ArtifactRootPrefix"
               - "wpsuite-ai-kit/functions/ai-agent-dispatcher.zip"
       Handler: "dist/handler.handler"
-      Runtime: "nodejs24.x"
+      Runtime: "nodejs26.x"
       Architectures:
         - "arm64"
       MemorySize:
@@ -6096,7 +6780,7 @@ Resources:
                 Ref: "ArtifactRootPrefix"
               - "wpsuite-ai-kit/functions/ai-email-intake-dispatcher.zip"
       Handler: "dist/handler.handler"
-      Runtime: "nodejs24.x"
+      Runtime: "nodejs26.x"
       Architectures:
         - "arm64"
       MemorySize:
@@ -6507,7 +7191,7 @@ Resources:
                 Ref: "ArtifactRootPrefix"
               - "wpsuite-ai-kit/functions/custom-resource.zip"
       Handler: "dist/handler.handler"
-      Runtime: "nodejs24.x"
+      Runtime: "nodejs26.x"
       Architectures:
         - "arm64"
       MemorySize: 512
@@ -6798,7 +7482,7 @@ Resources:
                 Ref: "ArtifactRootPrefix"
               - "wpsuite-ai-kit/functions/kb-sync.zip"
       Handler: "dist/handler.handler"
-      Runtime: "nodejs24.x"
+      Runtime: "nodejs26.x"
       Architectures:
         - "arm64"
       MemorySize:
@@ -6933,6 +7617,217 @@ Resources:
           Value:
             Ref: "PrmTagValue"
     Condition: "TemplateEnabled"
+  SiteMcpAdminLogs:
+    Type: "AWS::Logs::LogGroup"
+    Properties:
+      LogGroupName:
+        Fn::Sub: "/aws/lambda/wpsuite-ai-mcp-${AppName}"
+      RetentionInDays:
+        Ref: "LogRetentionDays"
+      Tags:
+        -
+          Key: "aws-apn-id"
+          Value:
+            Ref: "PrmTagValue"
+    Condition: "SiteMcpAdminLogsTemplateEnabledCondition"
+  SiteMcpAdminRoleBoundary:
+    Type: "AWS::IAM::ManagedPolicy"
+    Properties:
+      Path: "/wpsuite/mcp-boundaries/"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          -
+            Effect: "Allow"
+            Action:
+              - "logs:CreateLogStream"
+              - "logs:PutLogEvents"
+            Resource:
+              Fn::Sub: "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/wpsuite-ai-mcp-${AppName}:log-stream:*"
+          -
+            Effect: "Allow"
+            Action:
+              - "cognito-idp:AdminGetUser"
+              - "cognito-idp:AdminListGroupsForUser"
+            Resource:
+              Fn::Sub: "arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/${McpBrokerUserPoolId}"
+          -
+            Effect: "Allow"
+            Action: "lambda:InvokeFunction"
+            Resource:
+              -
+                Fn::GetAtt:
+                  - "AiHandlerFunction"
+                  - "Arn"
+              -
+                Fn::Sub: "${AiHandlerFunction.Arn}:$LATEST"
+    Condition: "SiteMcpAdminRoleBoundaryTemplateEnabledCondition"
+  SiteMcpAdminRole:
+    Type: "AWS::IAM::Role"
+    Properties:
+      RoleName:
+        Fn::Sub: "wpsuite-ai-mcp-${AppName}"
+      Path: "/wpsuite-ai-kit-mcp-runtime/"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          -
+            Effect: "Allow"
+            Principal:
+              Service: "lambda.amazonaws.com"
+            Action: "sts:AssumeRole"
+      PermissionsBoundary:
+        Ref: "SiteMcpAdminRoleBoundary"
+      Policies:
+        -
+          PolicyName: "SiteAiKitAdmin"
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              -
+                Effect: "Allow"
+                Action:
+                  - "logs:CreateLogStream"
+                  - "logs:PutLogEvents"
+                Resource:
+                  Fn::Sub: "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/wpsuite-ai-mcp-${AppName}:log-stream:*"
+              -
+                Effect: "Allow"
+                Action:
+                  - "cognito-idp:AdminGetUser"
+                  - "cognito-idp:AdminListGroupsForUser"
+                Resource:
+                  Fn::Sub: "arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/${McpBrokerUserPoolId}"
+              -
+                Effect: "Allow"
+                Action: "lambda:InvokeFunction"
+                Resource:
+                  -
+                    Fn::GetAtt:
+                      - "AiHandlerFunction"
+                      - "Arn"
+                  -
+                    Fn::Sub: "${AiHandlerFunction.Arn}:$LATEST"
+      Tags:
+        -
+          Key: "aws-apn-id"
+          Value:
+            Ref: "PrmTagValue"
+    Condition: "SiteMcpAdminRoleTemplateEnabledCondition"
+  SiteMcpAdminFunction:
+    Type: "AWS::Lambda::Function"
+    Properties:
+      FunctionName:
+        Fn::Sub: "wpsuite-ai-mcp-${AppName}"
+      Handler: "dist/handler.adminMcpBroker"
+      Runtime: "nodejs26.x"
+      Architectures:
+        - "arm64"
+      MemorySize: 256
+      Timeout: 28
+      Role:
+        Fn::GetAtt:
+          - "SiteMcpAdminRole"
+          - "Arn"
+      Code:
+        S3Bucket:
+          Ref: "ArtifactBucketName"
+        S3Key:
+          Fn::Join:
+            - ""
+            -
+              -
+                Ref: "ArtifactRootPrefix"
+              - "wpsuite-ai-kit/functions/ai-handler-catalog-links.zip"
+      Environment:
+        Variables:
+          MCP_WORKSPACE_ID:
+            Ref: "McpBrokerWorkspaceId"
+          MCP_SITE_ID:
+            Ref: "McpBrokerSiteId"
+          MCP_ACCOUNT_ID:
+            Ref: "McpBrokerAccountId"
+          MCP_USER_POOL_ID:
+            Ref: "McpBrokerUserPoolId"
+          MCP_ADMIN_GROUP:
+            Ref: "McpBrokerAdminGroup"
+          MCP_AI_HANDLER_ARN:
+            Fn::GetAtt:
+              - "AiHandlerFunction"
+              - "Arn"
+      Tags:
+        -
+          Key: "aws-apn-id"
+          Value:
+            Ref: "PrmTagValue"
+    DependsOn:
+      - "SiteMcpAdminLogs"
+    Condition: "SiteMcpAdminFunctionTemplateEnabledCondition"
+  SiteMcpAdminInvokeRoleBoundary:
+    Type: "AWS::IAM::ManagedPolicy"
+    Properties:
+      Path: "/wpsuite/mcp-boundaries/"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          -
+            Effect: "Allow"
+            Action: "lambda:InvokeFunction"
+            Resource:
+              -
+                Fn::GetAtt:
+                  - "SiteMcpAdminFunction"
+                  - "Arn"
+              -
+                Fn::Sub: "${SiteMcpAdminFunction.Arn}:$LATEST"
+    Condition: "SiteMcpAdminInvokeRoleBoundaryTemplateEnabledCondition"
+  SiteMcpAdminInvokeRole:
+    Type: "AWS::IAM::Role"
+    Properties:
+      Path: "/wpsuite-ai-kit-mcp/"
+      RoleName:
+        Fn::Sub: "${AppName}-admin"
+      PermissionsBoundary:
+        Ref: "SiteMcpAdminInvokeRoleBoundary"
+      Tags:
+        -
+          Key: "WpSuiteMcpSite"
+          Value:
+            Fn::Sub: "${McpBrokerWorkspaceId}/${McpBrokerSiteId}"
+        -
+          Key: "aws-apn-id"
+          Value:
+            Ref: "PrmTagValue"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          -
+            Effect: "Allow"
+            Action: "sts:AssumeRole"
+            Principal:
+              AWS:
+                Ref: "McpBrokerPrincipalArn"
+            Condition:
+              StringEquals:
+                sts:ExternalId:
+                  Fn::Sub: "wpsuite-mcp:${McpBrokerWorkspaceId}/${McpBrokerSiteId}"
+      Policies:
+        -
+          PolicyName: "InvokeSiteAiKitAdmin"
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              -
+                Effect: "Allow"
+                Action: "lambda:InvokeFunction"
+                Resource:
+                  -
+                    Fn::GetAtt:
+                      - "SiteMcpAdminFunction"
+                      - "Arn"
+                  -
+                    Fn::Sub: "${SiteMcpAdminFunction.Arn}:$LATEST"
+    Condition: "SiteMcpAdminInvokeRoleTemplateEnabledCondition"
   ChatStreamStateTable:
     Type: "AWS::DynamoDB::Table"
     Properties:
@@ -7132,7 +8027,7 @@ Resources:
                 Ref: "ArtifactRootPrefix"
               - "wpsuite-ai-kit/functions/ai-handler-catalog-links.zip"
       Handler: "dist/handler.chatStreamAuthorizer"
-      Runtime: "nodejs24.x"
+      Runtime: "nodejs26.x"
       Architectures:
         - "arm64"
       MemorySize: 256
@@ -7299,7 +8194,7 @@ Resources:
                 Ref: "ArtifactRootPrefix"
               - "wpsuite-ai-kit/functions/ai-handler-catalog-links.zip"
       Handler: "dist/handler.chatStreamRoute"
-      Runtime: "nodejs24.x"
+      Runtime: "nodejs26.x"
       Architectures:
         - "arm64"
       MemorySize: 512
@@ -7637,7 +8532,7 @@ Resources:
                 Ref: "ArtifactRootPrefix"
               - "wpsuite-ai-kit/functions/ai-handler-catalog-links.zip"
       Handler: "dist/handler.chatStreamWorker"
-      Runtime: "nodejs24.x"
+      Runtime: "nodejs26.x"
       Architectures:
         - "arm64"
       MemorySize:
@@ -7978,7 +8873,7 @@ Resources:
                 Ref: "ArtifactRootPrefix"
               - "wpsuite-ai-kit/functions/ai-handler-catalog-links.zip"
       Handler: "dist/handler.chatStreamDispatch"
-      Runtime: "nodejs24.x"
+      Runtime: "nodejs26.x"
       Architectures:
         - "arm64"
       MemorySize: 512
@@ -9138,6 +10033,26 @@ Outputs:
         - "WpSuiteMarketplace"
         - "DeploymentAccess"
         - "ProductCode"
+  McpAdminFunctionArn:
+    Description: "Site AI Kit MCP broker function ARN."
+    Value:
+      Fn::If:
+        - "SiteMcpAdminEnabled"
+        -
+          Fn::GetAtt:
+            - "SiteMcpAdminFunction"
+            - "Arn"
+        - ""
+  McpAdminInvokeRoleArn:
+    Description: "Site AI Kit MCP broker invocation role ARN."
+    Value:
+      Fn::If:
+        - "SiteMcpAdminEnabled"
+        -
+          Fn::GetAtt:
+            - "SiteMcpAdminInvokeRole"
+            - "Arn"
+        - ""
   TemplateFamily:
     Description: "Template family identifier."
     Value: "wpsuite-ai-kit-backend"
@@ -9165,6 +10080,19 @@ Outputs:
               Fn::Sub: "https://${ApiCustomDomainName}"
             -
               Fn::Sub: "https://${RestApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/prod"
+        - ""
+  PublicAnswersMcpUrl:
+    Description: "Registration-free Answers MCP URL. Requests remain disabled until a public access policy is enabled."
+    Value:
+      Fn::If:
+        - "TemplateEnabled"
+        -
+          Fn::If:
+            - "UseCustomDomain"
+            -
+              Fn::Sub: "https://${ApiCustomDomainName}/external/answers/public/mcp"
+            -
+              Fn::Sub: "https://${RestApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/prod/external/answers/public/mcp"
         - ""
   ApiId:
     Description: "REST API ID."

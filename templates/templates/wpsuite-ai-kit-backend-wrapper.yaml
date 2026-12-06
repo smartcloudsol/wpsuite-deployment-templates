@@ -43,6 +43,30 @@ Parameters:
     Type: "String"
     Default: "catalog-links-v1"
     Description: "Internal AI Kit runtime artifact revision."
+  McpBrokerPrincipalArn:
+    Type: "String"
+    Default: ""
+    Description: "Forwarded WP Suite nested stack parameter McpBrokerPrincipalArn."
+  McpBrokerWorkspaceId:
+    Type: "String"
+    Default: ""
+    Description: "Forwarded WP Suite nested stack parameter McpBrokerWorkspaceId."
+  McpBrokerSiteId:
+    Type: "String"
+    Default: ""
+    Description: "Forwarded WP Suite nested stack parameter McpBrokerSiteId."
+  McpBrokerAccountId:
+    Type: "String"
+    Default: ""
+    Description: "Forwarded WP Suite nested stack parameter McpBrokerAccountId."
+  McpBrokerUserPoolId:
+    Type: "String"
+    Default: ""
+    Description: "Forwarded WP Suite nested stack parameter McpBrokerUserPoolId."
+  McpBrokerAdminGroup:
+    Type: "String"
+    Default: ""
+    Description: "Forwarded WP Suite nested stack parameter McpBrokerAdminGroup."
   TemplateVersion:
     Type: "String"
     Default: ""
@@ -130,6 +154,10 @@ Parameters:
     Type: "String"
     Default: ""
     Description: "Optional non-secret Commerce knowledge access JSON; verify resolved Lambda environment size."
+  CommerceAnswersEntitlementsArn:
+    Type: "String"
+    Default: ""
+    Description: "Read-only entitlement function from the linked Commerce stack."
   MonthlyAiSpendLimitUsd:
     Type: "String"
     Default: ""
@@ -398,6 +426,11 @@ Conditions:
       -
         Ref: "EnableCommerceKnowledgeAccess"
       - "true"
+  ForwardCommerceAnswersEntitlementsArn:
+    Fn::Equals:
+      -
+        Ref: "EnableCommerceKnowledgeAccess"
+      - "true"
   CondUseResolvedAppName:
     Fn::Equals:
       -
@@ -425,6 +458,18 @@ Resources:
           Ref: "IntegrationEventConsumersEnabled"
         RuntimeArtifactRevision:
           Ref: "RuntimeArtifactRevision"
+        McpBrokerPrincipalArn:
+          Ref: "McpBrokerPrincipalArn"
+        McpBrokerWorkspaceId:
+          Ref: "McpBrokerWorkspaceId"
+        McpBrokerSiteId:
+          Ref: "McpBrokerSiteId"
+        McpBrokerAccountId:
+          Ref: "McpBrokerAccountId"
+        McpBrokerUserPoolId:
+          Ref: "McpBrokerUserPoolId"
+        McpBrokerAdminGroup:
+          Ref: "McpBrokerAdminGroup"
         TemplateVersion:
           Ref: "TemplateVersion"
         ArtifactBucketName:
@@ -586,6 +631,12 @@ Resources:
             - "ForwardCommerceKnowledgeAccessConfig"
             -
               Ref: "CommerceKnowledgeAccessConfig"
+            - ""
+        CommerceAnswersEntitlementsArn:
+          Fn::If:
+            - "ForwardCommerceAnswersEntitlementsArn"
+            -
+              Ref: "CommerceAnswersEntitlementsArn"
             - ""
         MonthlyAiSpendLimitUsd:
           Fn::If:
@@ -1164,3 +1215,21 @@ Outputs:
       Fn::GetAtt:
         - "WrappedNestedStack"
         - "Outputs.KnowledgeBaseId"
+  McpAdminFunctionArn:
+    Description: "Forwarded McpAdminFunctionArn output from wpsuite-ai-kit-backend.yaml."
+    Value:
+      Fn::GetAtt:
+        - "WrappedNestedStack"
+        - "Outputs.McpAdminFunctionArn"
+  McpAdminInvokeRoleArn:
+    Description: "Forwarded McpAdminInvokeRoleArn output from wpsuite-ai-kit-backend.yaml."
+    Value:
+      Fn::GetAtt:
+        - "WrappedNestedStack"
+        - "Outputs.McpAdminInvokeRoleArn"
+  PublicAnswersMcpUrl:
+    Description: "Forwarded PublicAnswersMcpUrl output from wpsuite-ai-kit-backend.yaml."
+    Value:
+      Fn::GetAtt:
+        - "WrappedNestedStack"
+        - "Outputs.PublicAnswersMcpUrl"

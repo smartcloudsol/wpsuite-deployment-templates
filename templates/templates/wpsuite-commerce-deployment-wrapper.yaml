@@ -23,7 +23,7 @@ Parameters:
     Description: "Published template region."
   MPS3KeyPrefix:
     Type: "String"
-    Default: "releases/v1.1.19/templates/templates"
+    Default: "releases/v1.1.33/templates/templates"
     Description: "Published nested template prefix."
   ArtifactBucketName:
     Type: "String"
@@ -45,6 +45,14 @@ Parameters:
     Type: "String"
     Default: ""
     Description: "Provided by Cloud Deployment: AppClientIds."
+  McpBrokerPrincipalArn:
+    Type: "String"
+    Default: ""
+    Description: "Provided by Cloud Deployment: McpBrokerPrincipalArn."
+  McpBrokerRootStackId:
+    Type: "String"
+    Default: ""
+    Description: "Provided by Cloud Deployment: McpBrokerRootStackId."
   DeploymentId:
     Type: "String"
     Default: ""
@@ -350,6 +358,10 @@ Resources:
           Ref: "OAuthInvokeArn"
         AdministratorGroups:
           Ref: "AdministratorGroups"
+        McpBrokerPrincipalArn:
+          Ref: "McpBrokerPrincipalArn"
+        McpBrokerRootStackId:
+          Ref: "McpBrokerRootStackId"
         CreateStripePartnerEventBus:
           Ref: "CreateStripePartnerEventBus"
         StaticSiteOrigin:
@@ -483,4 +495,34 @@ Outputs:
           Fn::GetAtt:
             - "WrappedNestedStack"
             - "Outputs.StripeEventRuleArn"
+        - ""
+  McpSyncFunctionArn:
+    Description: "Commerce McpSyncFunctionArn."
+    Value:
+      Fn::If:
+        - "CommerceEnabled"
+        -
+          Fn::GetAtt:
+            - "WrappedNestedStack"
+            - "Outputs.McpSyncFunctionArn"
+        - ""
+  McpSyncInvokeRoleArn:
+    Description: "Commerce McpSyncInvokeRoleArn."
+    Value:
+      Fn::If:
+        - "CommerceEnabled"
+        -
+          Fn::GetAtt:
+            - "WrappedNestedStack"
+            - "Outputs.McpSyncInvokeRoleArn"
+        - ""
+  AnswersEntitlementsFunctionArn:
+    Description: "Commerce AnswersEntitlementsFunctionArn."
+    Value:
+      Fn::If:
+        - "CommerceEnabled"
+        -
+          Fn::GetAtt:
+            - "WrappedNestedStack"
+            - "Outputs.AnswersEntitlementsFunctionArn"
         - ""

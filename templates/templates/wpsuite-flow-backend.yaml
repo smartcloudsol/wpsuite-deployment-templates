@@ -6,6 +6,23 @@ Parameters:
     Default: "pc:5d8wq5hg1d54kb933ntenntiu"
     AllowedPattern: "^pc:[a-z0-9]+$"
     Description: "AWS Partner Revenue Measurement tag value for WP Suite Deployment Access resources."
+  BrokerPrincipalArn:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^arn:[a-z0-9-]+:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$"
+    Description: "Exact trusted broker execution role ARN; empty disables the Flow broker."
+  BrokerWorkspaceId:
+    Type: "String"
+    Default: ""
+    Description: "Exact broker workspace binding."
+  BrokerSiteId:
+    Type: "String"
+    Default: ""
+    Description: "Exact broker site binding."
+  BrokerAccountId:
+    Type: "String"
+    Default: ""
+    Description: "Exact Flow record account ID for this site."
   IntegrationEventConsumersEnabled:
     Type: "String"
     Default: "auto"
@@ -28,7 +45,7 @@ Parameters:
     Description: "Create Flow backend resources in this nested stack."
   TemplateVersion:
     Type: "String"
-    Default: "v1.1.19"
+    Default: "v1.1.33"
     Description: "Immutable WP Suite deployment template version."
   ArtifactRootPrefix:
     Type: "String"
@@ -330,6 +347,41 @@ Rules:
                 - ""
         AssertDescription: "IP allowlist mode requires a shared Regional Web ACL ARN."
 Conditions:
+  BrokerConfigEnabled:
+    Fn::And:
+      -
+        Fn::Equals:
+          -
+            Ref: "Enabled"
+          - "true"
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "BrokerPrincipalArn"
+              - ""
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "BrokerWorkspaceId"
+              - ""
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "BrokerSiteId"
+              - ""
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "BrokerAccountId"
+              - ""
   IntegrationConsumersActive:
     Fn::Or:
       -
@@ -894,6 +946,36 @@ Conditions:
         Condition: "TemplateEnabled"
       -
         Condition: "AlertsEnabled"
+  BrokerConfigRoleBoundaryTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "BrokerConfigEnabled"
+  BrokerConfigRoleTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "BrokerConfigEnabled"
+  BrokerConfigFunctionTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "BrokerConfigEnabled"
+  BrokerConfigInvokeRoleBoundaryTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "BrokerConfigEnabled"
+  BrokerConfigInvokeRoleTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "BrokerConfigEnabled"
   OutputRecaptchaSecretParameterNameTemplateEnabledCondition:
     Fn::And:
       -
@@ -2022,7 +2104,7 @@ Resources:
                 Ref: "ArtifactRootPrefix"
               - "wpsuite-flow/functions/custom-resource.zip"
       Handler: "index.handler"
-      Runtime: "nodejs24.x"
+      Runtime: "nodejs26.x"
       Architectures:
         - "arm64"
       MemorySize:
@@ -2860,7 +2942,7 @@ Resources:
                 Ref: "ArtifactRootPrefix"
               - "wpsuite-flow/functions/forms-api.zip"
       Handler: "index.handler"
-      Runtime: "nodejs24.x"
+      Runtime: "nodejs26.x"
       Architectures:
         - "arm64"
       MemorySize:
@@ -3604,7 +3686,7 @@ Resources:
                 Ref: "ArtifactRootPrefix"
               - "wpsuite-flow/functions/workflow-dispatcher.zip"
       Handler: "index.handler"
-      Runtime: "nodejs24.x"
+      Runtime: "nodejs26.x"
       Architectures:
         - "arm64"
       MemorySize:
@@ -3908,7 +3990,7 @@ Resources:
                 Ref: "ArtifactRootPrefix"
               - "wpsuite-flow/functions/email-sender.zip"
       Handler: "index.handler"
-      Runtime: "nodejs24.x"
+      Runtime: "nodejs26.x"
       Architectures:
         - "arm64"
       MemorySize:
@@ -4161,7 +4243,7 @@ Resources:
                 Ref: "ArtifactRootPrefix"
               - "wpsuite-flow/functions/webhook-dispatcher.zip"
       Handler: "index.handler"
-      Runtime: "nodejs24.x"
+      Runtime: "nodejs26.x"
       Architectures:
         - "arm64"
       MemorySize:
@@ -4420,7 +4502,7 @@ Resources:
                 Ref: "ArtifactRootPrefix"
               - "wpsuite-flow/functions/submission-retention-cleanup.zip"
       Handler: "index.handler"
-      Runtime: "nodejs24.x"
+      Runtime: "nodejs26.x"
       Architectures:
         - "arm64"
       MemorySize:
@@ -4599,6 +4681,377 @@ Resources:
         -
           Ref: "AlertsTopic"
     Condition: "SubmissionRetentionCleanupQueueAlarmTemplateEnabledCondition"
+  BrokerConfigRoleBoundary:
+    Type: "AWS::IAM::ManagedPolicy"
+    Properties:
+      Path: "/wpsuite/mcp-boundaries/"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          -
+            Effect: "Allow"
+            Action: "logs:CreateLogGroup"
+            Resource:
+              Fn::Sub: "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/wpsuite-flow-mcp-${AppName}"
+          -
+            Effect: "Allow"
+            Action:
+              - "logs:CreateLogStream"
+              - "logs:PutLogEvents"
+            Resource:
+              Fn::Join:
+                - ""
+                -
+                  -
+                    Fn::Sub: "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/wpsuite-flow-mcp-${AppName}"
+                  - ":log-stream:*"
+          -
+            Effect: "Allow"
+            Action:
+              - "dynamodb:GetItem"
+              - "dynamodb:Query"
+              - "dynamodb:PutItem"
+              - "dynamodb:UpdateItem"
+            Resource:
+              -
+                Fn::GetAtt:
+                  - "TemplatesTable"
+                  - "Arn"
+              -
+                Fn::Sub:
+                  - "${TableArn}/index/GSI1"
+                  -
+                    TableArn:
+                      Fn::GetAtt:
+                        - "TemplatesTable"
+                        - "Arn"
+              -
+                Fn::GetAtt:
+                  - "WorkflowDefinitionsTable"
+                  - "Arn"
+              -
+                Fn::Sub:
+                  - "${TableArn}/index/GSI1"
+                  -
+                    TableArn:
+                      Fn::GetAtt:
+                        - "WorkflowDefinitionsTable"
+                        - "Arn"
+              -
+                Fn::GetAtt:
+                  - "WebhookEndpointsTable"
+                  - "Arn"
+              -
+                Fn::Sub:
+                  - "${TableArn}/index/GSI1"
+                  -
+                    TableArn:
+                      Fn::GetAtt:
+                        - "WebhookEndpointsTable"
+                        - "Arn"
+              -
+                Fn::GetAtt:
+                  - "ProcessMapsTable"
+                  - "Arn"
+              -
+                Fn::Sub:
+                  - "${TableArn}/index/GSI1"
+                  -
+                    TableArn:
+                      Fn::GetAtt:
+                        - "ProcessMapsTable"
+                        - "Arn"
+          -
+            Effect: "Allow"
+            Action: "dynamodb:GetItem"
+            Resource:
+              Fn::GetAtt:
+                - "SubmissionsTable"
+                - "Arn"
+            Condition:
+              ForAllValues:StringLike:
+                dynamodb:LeadingKeys:
+                  -
+                    Fn::Sub: "TENANT#${BrokerAccountId}#SITE#${BrokerSiteId}#FORM#*"
+              "Null":
+                dynamodb:LeadingKeys: "false"
+          -
+            Effect: "Allow"
+            Action: "dynamodb:Query"
+            Resource:
+              Fn::GetAtt:
+                - "SubmissionEventsTable"
+                - "Arn"
+          -
+            Effect: "Allow"
+            Action:
+              - "s3:GetObject"
+              - "s3:PutObject"
+              - "s3:DeleteObject"
+            Resource:
+              Fn::If:
+                - "UseProvidedTemplatesBucket"
+                -
+                  Fn::Sub: "arn:${AWS::Partition}:s3:::${TemplatesBucketName}/*"
+                -
+                  Fn::Sub: "${TemplatesBucket.Arn}/*"
+    Condition: "BrokerConfigRoleBoundaryTemplateEnabledCondition"
+  BrokerConfigRole:
+    Type: "AWS::IAM::Role"
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          -
+            Effect: "Allow"
+            Principal:
+              Service: "lambda.amazonaws.com"
+            Action: "sts:AssumeRole"
+      PermissionsBoundary:
+        Ref: "BrokerConfigRoleBoundary"
+      Policies:
+        -
+          PolicyName: "FlowBrokerConfig"
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              -
+                Effect: "Allow"
+                Action: "logs:CreateLogGroup"
+                Resource:
+                  Fn::Sub: "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/wpsuite-flow-mcp-${AppName}"
+              -
+                Effect: "Allow"
+                Action:
+                  - "logs:CreateLogStream"
+                  - "logs:PutLogEvents"
+                Resource:
+                  Fn::Join:
+                    - ""
+                    -
+                      -
+                        Fn::Sub: "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/wpsuite-flow-mcp-${AppName}"
+                      - ":log-stream:*"
+              -
+                Effect: "Allow"
+                Action:
+                  - "dynamodb:GetItem"
+                  - "dynamodb:Query"
+                  - "dynamodb:PutItem"
+                  - "dynamodb:UpdateItem"
+                Resource:
+                  -
+                    Fn::GetAtt:
+                      - "TemplatesTable"
+                      - "Arn"
+                  -
+                    Fn::Sub:
+                      - "${TableArn}/index/GSI1"
+                      -
+                        TableArn:
+                          Fn::GetAtt:
+                            - "TemplatesTable"
+                            - "Arn"
+                  -
+                    Fn::GetAtt:
+                      - "WorkflowDefinitionsTable"
+                      - "Arn"
+                  -
+                    Fn::Sub:
+                      - "${TableArn}/index/GSI1"
+                      -
+                        TableArn:
+                          Fn::GetAtt:
+                            - "WorkflowDefinitionsTable"
+                            - "Arn"
+                  -
+                    Fn::GetAtt:
+                      - "WebhookEndpointsTable"
+                      - "Arn"
+                  -
+                    Fn::Sub:
+                      - "${TableArn}/index/GSI1"
+                      -
+                        TableArn:
+                          Fn::GetAtt:
+                            - "WebhookEndpointsTable"
+                            - "Arn"
+                  -
+                    Fn::GetAtt:
+                      - "ProcessMapsTable"
+                      - "Arn"
+                  -
+                    Fn::Sub:
+                      - "${TableArn}/index/GSI1"
+                      -
+                        TableArn:
+                          Fn::GetAtt:
+                            - "ProcessMapsTable"
+                            - "Arn"
+              -
+                Effect: "Allow"
+                Action: "dynamodb:GetItem"
+                Resource:
+                  Fn::GetAtt:
+                    - "SubmissionsTable"
+                    - "Arn"
+                Condition:
+                  ForAllValues:StringLike:
+                    dynamodb:LeadingKeys:
+                      -
+                        Fn::Sub: "TENANT#${BrokerAccountId}#SITE#${BrokerSiteId}#FORM#*"
+                  "Null":
+                    dynamodb:LeadingKeys: "false"
+              -
+                Effect: "Allow"
+                Action: "dynamodb:Query"
+                Resource:
+                  Fn::GetAtt:
+                    - "SubmissionEventsTable"
+                    - "Arn"
+              -
+                Effect: "Allow"
+                Action:
+                  - "s3:GetObject"
+                  - "s3:PutObject"
+                  - "s3:DeleteObject"
+                Resource:
+                  Fn::If:
+                    - "UseProvidedTemplatesBucket"
+                    -
+                      Fn::Sub: "arn:${AWS::Partition}:s3:::${TemplatesBucketName}/*"
+                    -
+                      Fn::Sub: "${TemplatesBucket.Arn}/*"
+      Tags:
+        -
+          Key: "aws-apn-id"
+          Value:
+            Ref: "PrmTagValue"
+    Condition: "BrokerConfigRoleTemplateEnabledCondition"
+  BrokerConfigFunction:
+    Type: "AWS::Lambda::Function"
+    Properties:
+      FunctionName:
+        Fn::Sub: "wpsuite-flow-mcp-${AppName}"
+      Code:
+        S3Bucket:
+          Ref: "ArtifactBucketName"
+        S3Key:
+          Fn::Join:
+            - ""
+            -
+              -
+                Ref: "ArtifactRootPrefix"
+              - "wpsuite-flow/functions/broker-config.zip"
+      Handler: "index.handler"
+      Runtime: "nodejs26.x"
+      Architectures:
+        - "arm64"
+      Timeout: 30
+      Role:
+        Fn::GetAtt:
+          - "BrokerConfigRole"
+          - "Arn"
+      Environment:
+        Variables:
+          BROKER_WORKSPACE_ID:
+            Ref: "BrokerWorkspaceId"
+          BROKER_SITE_ID:
+            Ref: "BrokerSiteId"
+          BROKER_ACCOUNT_ID:
+            Ref: "BrokerAccountId"
+          TEMPLATES_TABLE:
+            Ref: "TemplatesTable"
+          WORKFLOW_DEFINITIONS_TABLE:
+            Ref: "WorkflowDefinitionsTable"
+          WEBHOOK_ENDPOINTS_TABLE:
+            Ref: "WebhookEndpointsTable"
+          PROCESS_MAPS_TABLE:
+            Ref: "ProcessMapsTable"
+          SUBMISSIONS_TABLE:
+            Ref: "SubmissionsTable"
+          SUBMISSION_EVENTS_TABLE:
+            Ref: "SubmissionEventsTable"
+          TEMPLATES_BUCKET:
+            Fn::If:
+              - "UseProvidedTemplatesBucket"
+              -
+                Ref: "TemplatesBucketName"
+              -
+                Ref: "TemplatesBucket"
+          TEMPLATES_PREFIX:
+            Ref: "TemplatesPrefix"
+      Tags:
+        -
+          Key: "aws-apn-id"
+          Value:
+            Ref: "PrmTagValue"
+    Condition: "BrokerConfigFunctionTemplateEnabledCondition"
+  BrokerConfigInvokeRoleBoundary:
+    Type: "AWS::IAM::ManagedPolicy"
+    Properties:
+      Path: "/wpsuite/mcp-boundaries/"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          -
+            Effect: "Allow"
+            Action: "lambda:InvokeFunction"
+            Resource:
+              Fn::GetAtt:
+                - "BrokerConfigFunction"
+                - "Arn"
+    Condition: "BrokerConfigInvokeRoleBoundaryTemplateEnabledCondition"
+  BrokerConfigInvokeRole:
+    Type: "AWS::IAM::Role"
+    Properties:
+      Path: "/wpsuite-flow-mcp/"
+      PermissionsBoundary:
+        Ref: "BrokerConfigInvokeRoleBoundary"
+      Tags:
+        -
+          Key: "WpSuiteMcpSite"
+          Value:
+            Fn::Sub: "${BrokerWorkspaceId}/${BrokerSiteId}"
+        -
+          Key: "aws-apn-id"
+          Value:
+            Ref: "PrmTagValue"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          -
+            Effect: "Allow"
+            Principal:
+              AWS:
+                Ref: "BrokerPrincipalArn"
+            Action: "sts:AssumeRole"
+            Condition:
+              StringEquals:
+                sts:ExternalId:
+                  Fn::Join:
+                    - ""
+                    -
+                      - "wpsuite-mcp:"
+                      -
+                        Ref: "BrokerWorkspaceId"
+                      - "/"
+                      -
+                        Ref: "BrokerSiteId"
+      Policies:
+        -
+          PolicyName: "InvokeSiteFlowBroker"
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              -
+                Effect: "Allow"
+                Action: "lambda:InvokeFunction"
+                Resource:
+                  Fn::GetAtt:
+                    - "BrokerConfigFunction"
+                    - "Arn"
+    Condition: "BrokerConfigInvokeRoleTemplateEnabledCondition"
 Outputs:
   PrmProductCode:
     Description: "AWS Marketplace product code used for WP Suite Deployment Access PRM attribution."
@@ -4607,6 +5060,26 @@ Outputs:
         - "WpSuiteMarketplace"
         - "DeploymentAccess"
         - "ProductCode"
+  BrokerConfigFunctionArn:
+    Description: "Dedicated Flow broker function ARN when configured."
+    Value:
+      Fn::If:
+        - "BrokerConfigEnabled"
+        -
+          Fn::GetAtt:
+            - "BrokerConfigFunction"
+            - "Arn"
+        - ""
+  BrokerConfigInvokeRoleArn:
+    Description: "Dedicated Flow broker invocation role ARN when configured."
+    Value:
+      Fn::If:
+        - "BrokerConfigEnabled"
+        -
+          Fn::GetAtt:
+            - "BrokerConfigInvokeRole"
+            - "Arn"
+        - ""
   TemplateFamily:
     Description: "Template family identifier."
     Value: "wpsuite-flow-backend"

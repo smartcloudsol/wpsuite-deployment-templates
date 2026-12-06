@@ -93,6 +93,16 @@ Parameters:
     Default: ""
     AllowedPattern: "^$|^(?![Cc][Oo][Mm][Mm][Ee][Rr][Cc][Ee]-)[A-Za-z0-9][A-Za-z0-9_.@-]{0,127}(,(?![Cc][Oo][Mm][Mm][Ee][Rr][Cc][Ee]-)[A-Za-z0-9][A-Za-z0-9_.@-]{0,127}){0,19}$"
     Description: "Commerce AdministratorGroups."
+  McpBrokerPrincipalArn:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9_-]+$"
+    Description: "Commerce McpBrokerPrincipalArn."
+  McpBrokerRootStackId:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^arn:aws:cloudformation:[a-z0-9-]+:[0-9]{12}:stack/[A-Za-z0-9-]+/[a-f0-9-]{36}$"
+    Description: "Commerce McpBrokerRootStackId."
   CreateStripePartnerEventBus:
     Type: "String"
     Default: "false"
@@ -356,6 +366,34 @@ Conditions:
           -
             Ref: "CreateStripePartnerEventBus"
           - "true"
+  McpSyncEnabled:
+    Fn::And:
+      -
+        Fn::Equals:
+          -
+            Ref: "Enabled"
+          - "true"
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "OAuthWorkspaceId"
+              - ""
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "McpBrokerPrincipalArn"
+              - ""
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "McpBrokerRootStackId"
+              - ""
 Resources:
   CommerceState:
     Type: "AWS::DynamoDB::Table"
@@ -597,7 +635,7 @@ Resources:
   Runtime:
     Type: "AWS::Lambda::Function"
     Properties:
-      Runtime: "nodejs22.x"
+      Runtime: "nodejs26.x"
       MemorySize: 256
       ReservedConcurrentExecutions: 10
       LoggingConfig:
@@ -691,6 +729,126 @@ Resources:
     DependsOn:
       - "RuntimeLogGroup"
     Condition: "CommerceEnabled"
+  AnswersEntitlementsRoleBoundary:
+    Type: "AWS::IAM::ManagedPolicy"
+    Properties:
+      Path: "/wpsuite/mcp-boundaries/"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          -
+            Effect: "Allow"
+            Action: "dynamodb:GetItem"
+            Resource:
+              Fn::GetAtt:
+                - "CommerceState"
+                - "Arn"
+          -
+            Effect: "Allow"
+            Action: "ssm:GetParameter"
+            Resource:
+              Ref: "ConfigParameterArn"
+          -
+            Effect: "Allow"
+            Action:
+              - "logs:CreateLogStream"
+              - "logs:PutLogEvents"
+            Resource:
+              Fn::GetAtt:
+                - "RuntimeLogGroup"
+                - "Arn"
+    Condition: "CommerceEnabled"
+  AnswersEntitlementsRole:
+    Type: "AWS::IAM::Role"
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          -
+            Effect: "Allow"
+            Principal:
+              Service: "lambda.amazonaws.com"
+            Action: "sts:AssumeRole"
+      PermissionsBoundary:
+        Ref: "AnswersEntitlementsRoleBoundary"
+      Policies:
+        -
+          PolicyName: "AnswersEntitlementsRead"
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              -
+                Effect: "Allow"
+                Action: "dynamodb:GetItem"
+                Resource:
+                  Fn::GetAtt:
+                    - "CommerceState"
+                    - "Arn"
+              -
+                Effect: "Allow"
+                Action: "ssm:GetParameter"
+                Resource:
+                  Ref: "ConfigParameterArn"
+              -
+                Effect: "Allow"
+                Action:
+                  - "logs:CreateLogStream"
+                  - "logs:PutLogEvents"
+                Resource:
+                  Fn::GetAtt:
+                    - "RuntimeLogGroup"
+                    - "Arn"
+      Tags:
+        -
+          Key: "aws-apn-id"
+          Value:
+            Ref: "PrmTagValue"
+    Condition: "CommerceEnabled"
+  AnswersEntitlementsFunction:
+    Type: "AWS::Lambda::Function"
+    Properties:
+      Runtime: "nodejs26.x"
+      MemorySize: 256
+      LoggingConfig:
+        LogGroup:
+          Fn::Sub: "/aws/lambda/${AWS::StackName}-commerce"
+      Handler: "index.answersEntitlements"
+      Role:
+        Fn::GetAtt:
+          - "AnswersEntitlementsRole"
+          - "Arn"
+      Timeout: 6
+      Code:
+        S3Bucket:
+          Ref: "ArtifactBucketName"
+        S3Key:
+          Fn::Sub: "${ArtifactRootPrefix}wpsuite-commerce/functions/runtime.zip"
+      Environment:
+        Variables:
+          COMMERCE_TABLE:
+            Ref: "CommerceState"
+          COMMERCE_CONFIG_PARAMETER_ARN:
+            Ref: "ConfigParameterArn"
+          DEPLOYMENT_ID:
+            Ref: "DeploymentId"
+          SITE_ID:
+            Ref: "SiteId"
+          USER_POOL_ID:
+            Ref: "UserPoolId"
+          STRIPE_ACCOUNT_ID:
+            Ref: "StripeAccountId"
+          STRIPE_MODE:
+            Ref: "StripeMode"
+          OAUTH_WORKSPACE_ID:
+            Ref: "OAuthWorkspaceId"
+      Tags:
+        -
+          Key: "aws-apn-id"
+          Value:
+            Ref: "PrmTagValue"
+    DependsOn:
+      - "RuntimeLogGroup"
+    Condition: "CommerceEnabled"
   QueueMapping:
     Type: "AWS::Lambda::EventSourceMapping"
     Properties:
@@ -711,7 +869,7 @@ Resources:
   NotificationWorker:
     Type: "AWS::Lambda::Function"
     Properties:
-      Runtime: "nodejs22.x"
+      Runtime: "nodejs26.x"
       MemorySize: 256
       LoggingConfig:
         LogGroup:
@@ -1466,6 +1624,23 @@ Resources:
       AuthorizerId:
         Ref: "Authorizer"
     Condition: "CommerceEnabled"
+  EntitlementReconciliationRoute:
+    Type: "AWS::ApiGatewayV2::Route"
+    Properties:
+      ApiId:
+        Ref: "Api"
+      RouteKey: "GET /admin/entitlements/reconciliation"
+      Target:
+        Fn::Join:
+          - "/"
+          -
+            - "integrations"
+            -
+              Ref: "Integration"
+      AuthorizationType: "JWT"
+      AuthorizerId:
+        Ref: "Authorizer"
+    Condition: "CommerceEnabled"
   Stage:
     Type: "AWS::ApiGatewayV2::Stage"
     Properties:
@@ -1546,6 +1721,232 @@ Resources:
       ComparisonOperator: "GreaterThanOrEqualToThreshold"
       TreatMissingData: "notBreaching"
     Condition: "CommerceEnabled"
+  McpSyncLogGroup:
+    Type: "AWS::Logs::LogGroup"
+    Properties:
+      LogGroupName:
+        Fn::Join:
+          - ""
+          -
+            - "/aws/lambda/wpsuite-commerce-mcp-"
+            -
+              Fn::Select:
+                - 2
+                -
+                  Fn::Split:
+                    - "/"
+                    -
+                      Ref: "McpBrokerRootStackId"
+      RetentionInDays: 30
+      Tags:
+        -
+          Key: "aws-apn-id"
+          Value:
+            Ref: "PrmTagValue"
+    Condition: "McpSyncEnabled"
+  McpSyncExecutionRoleBoundary:
+    Type: "AWS::IAM::ManagedPolicy"
+    Properties:
+      Path: "/wpsuite/mcp-boundaries/"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          -
+            Effect: "Allow"
+            Action: "dynamodb:Query"
+            Resource:
+              Fn::GetAtt:
+                - "CommerceState"
+                - "Arn"
+          -
+            Effect: "Allow"
+            Action:
+              - "logs:CreateLogStream"
+              - "logs:PutLogEvents"
+            Resource:
+              Fn::GetAtt:
+                - "McpSyncLogGroup"
+                - "Arn"
+    Condition: "McpSyncEnabled"
+  McpSyncExecutionRole:
+    Type: "AWS::IAM::Role"
+    Properties:
+      Path: "/wpsuite-commerce-mcp/"
+      RoleName:
+        Fn::Join:
+          - ""
+          -
+            -
+              Fn::Select:
+                - 2
+                -
+                  Fn::Split:
+                    - "/"
+                    -
+                      Ref: "McpBrokerRootStackId"
+            - "-execute"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          -
+            Effect: "Allow"
+            Principal:
+              Service: "lambda.amazonaws.com"
+            Action: "sts:AssumeRole"
+      PermissionsBoundary:
+        Ref: "McpSyncExecutionRoleBoundary"
+      Policies:
+        -
+          PolicyName: "ReadReconciliation"
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              -
+                Effect: "Allow"
+                Action: "dynamodb:Query"
+                Resource:
+                  Fn::GetAtt:
+                    - "CommerceState"
+                    - "Arn"
+              -
+                Effect: "Allow"
+                Action:
+                  - "logs:CreateLogStream"
+                  - "logs:PutLogEvents"
+                Resource:
+                  Fn::GetAtt:
+                    - "McpSyncLogGroup"
+                    - "Arn"
+      Tags:
+        -
+          Key: "aws-apn-id"
+          Value:
+            Ref: "PrmTagValue"
+    Condition: "McpSyncEnabled"
+  McpSyncFunction:
+    Type: "AWS::Lambda::Function"
+    Properties:
+      FunctionName:
+        Fn::Join:
+          - ""
+          -
+            - "wpsuite-commerce-mcp-"
+            -
+              Fn::Select:
+                - 2
+                -
+                  Fn::Split:
+                    - "/"
+                    -
+                      Ref: "McpBrokerRootStackId"
+      Runtime: "nodejs26.x"
+      Handler: "index.reconciliationHandler"
+      Timeout: 6
+      MemorySize: 256
+      Role:
+        Fn::GetAtt:
+          - "McpSyncExecutionRole"
+          - "Arn"
+      Code:
+        S3Bucket:
+          Ref: "ArtifactBucketName"
+        S3Key:
+          Fn::Sub: "${ArtifactRootPrefix}wpsuite-commerce/functions/runtime.zip"
+      Environment:
+        Variables:
+          COMMERCE_TABLE:
+            Ref: "CommerceState"
+          DEPLOYMENT_ID:
+            Ref: "DeploymentId"
+          SITE_ID:
+            Ref: "SiteId"
+          USER_POOL_ID:
+            Ref: "UserPoolId"
+          STRIPE_ACCOUNT_ID:
+            Ref: "StripeAccountId"
+          STRIPE_MODE:
+            Ref: "StripeMode"
+          OAUTH_WORKSPACE_ID:
+            Ref: "OAuthWorkspaceId"
+      Tags:
+        -
+          Key: "aws-apn-id"
+          Value:
+            Ref: "PrmTagValue"
+    DependsOn:
+      - "McpSyncExecutionRole"
+      - "McpSyncLogGroup"
+    Condition: "McpSyncEnabled"
+  McpSyncInvokeRoleBoundary:
+    Type: "AWS::IAM::ManagedPolicy"
+    Properties:
+      Path: "/wpsuite/mcp-boundaries/"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          -
+            Effect: "Allow"
+            Action: "lambda:InvokeFunction"
+            Resource:
+              Fn::GetAtt:
+                - "McpSyncFunction"
+                - "Arn"
+    Condition: "McpSyncEnabled"
+  McpSyncInvokeRole:
+    Type: "AWS::IAM::Role"
+    Properties:
+      Path: "/wpsuite-commerce-mcp/"
+      RoleName:
+        Fn::Join:
+          - ""
+          -
+            -
+              Fn::Select:
+                - 2
+                -
+                  Fn::Split:
+                    - "/"
+                    -
+                      Ref: "McpBrokerRootStackId"
+            - "-read"
+      PermissionsBoundary:
+        Ref: "McpSyncInvokeRoleBoundary"
+      Tags:
+        -
+          Key: "WpSuiteMcpSite"
+          Value:
+            Fn::Sub: "${OAuthWorkspaceId}/${SiteId}"
+        -
+          Key: "aws-apn-id"
+          Value:
+            Ref: "PrmTagValue"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          -
+            Effect: "Allow"
+            Principal:
+              AWS:
+                Ref: "McpBrokerPrincipalArn"
+            Action: "sts:AssumeRole"
+            Condition:
+              StringEquals:
+                sts:ExternalId:
+                  Fn::Sub: "wpsuite-mcp:${OAuthWorkspaceId}/${SiteId}"
+      Policies:
+        -
+          PolicyName: "InvokeReconciliation"
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              -
+                Effect: "Allow"
+                Action: "lambda:InvokeFunction"
+                Resource:
+                  Fn::GetAtt:
+                    - "McpSyncFunction"
+                    - "Arn"
+    Condition: "McpSyncEnabled"
 Outputs:
   PrmProductCode:
     Description: "AWS Marketplace product code used for WP Suite Deployment Access PRM attribution."
@@ -1606,5 +2007,32 @@ Outputs:
     Value:
       Fn::GetAtt:
         - "StripeRule"
+        - "Arn"
+    Condition: "CommerceEnabled"
+  McpSyncFunctionArn:
+    Description: "Site-bound Commerce reconciliation broker."
+    Value:
+      Fn::If:
+        - "McpSyncEnabled"
+        -
+          Fn::GetAtt:
+            - "McpSyncFunction"
+            - "Arn"
+        - ""
+  McpSyncInvokeRoleArn:
+    Description: "Scoped reconciliation broker invocation role."
+    Value:
+      Fn::If:
+        - "McpSyncEnabled"
+        -
+          Fn::GetAtt:
+            - "McpSyncInvokeRole"
+            - "Arn"
+        - ""
+  AnswersEntitlementsFunctionArn:
+    Description: "Read-only Answers entitlement lookup."
+    Value:
+      Fn::GetAtt:
+        - "AnswersEntitlementsFunction"
         - "Arn"
     Condition: "CommerceEnabled"

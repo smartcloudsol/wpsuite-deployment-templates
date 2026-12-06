@@ -27,6 +27,22 @@ Parameters:
       - "marketplace_secret"
       - "direct"
     Description: "How this wrapper receives the WP Suite deployment context."
+  BrokerPrincipalArn:
+    Type: "String"
+    Default: ""
+    Description: "Forwarded WP Suite nested stack parameter BrokerPrincipalArn."
+  BrokerWorkspaceId:
+    Type: "String"
+    Default: ""
+    Description: "Forwarded WP Suite nested stack parameter BrokerWorkspaceId."
+  BrokerSiteId:
+    Type: "String"
+    Default: ""
+    Description: "Forwarded WP Suite nested stack parameter BrokerSiteId."
+  BrokerAccountId:
+    Type: "String"
+    Default: ""
+    Description: "Forwarded WP Suite nested stack parameter BrokerAccountId."
   IntegrationEventBusName:
     Type: "String"
     Default: "default"
@@ -291,6 +307,14 @@ Resources:
                     Ref: "WpSuiteDeploymentSecretArn"
             -
               Ref: "PrmTagValue"
+        BrokerPrincipalArn:
+          Ref: "BrokerPrincipalArn"
+        BrokerWorkspaceId:
+          Ref: "BrokerWorkspaceId"
+        BrokerSiteId:
+          Ref: "BrokerSiteId"
+        BrokerAccountId:
+          Ref: "BrokerAccountId"
         IntegrationEventBusName:
           Ref: "IntegrationEventBusName"
         IntegrationEventConsumersEnabled:
@@ -817,3 +841,15 @@ Outputs:
       Fn::GetAtt:
         - "WrappedNestedStack"
         - "Outputs.PayloadPrefixOutput"
+  BrokerConfigFunctionArn:
+    Description: "Forwarded BrokerConfigFunctionArn output from wpsuite-flow-backend.yaml."
+    Value:
+      Fn::GetAtt:
+        - "WrappedNestedStack"
+        - "Outputs.BrokerConfigFunctionArn"
+  BrokerConfigInvokeRoleArn:
+    Description: "Forwarded BrokerConfigInvokeRoleArn output from wpsuite-flow-backend.yaml."
+    Value:
+      Fn::GetAtt:
+        - "WrappedNestedStack"
+        - "Outputs.BrokerConfigInvokeRoleArn"

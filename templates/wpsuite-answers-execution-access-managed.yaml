@@ -1,0 +1,209 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "Temporary execution access for the reviewed WP Suite External Answers deployment and rollback."
+Parameters:
+  TargetExecutionRoleName:
+    Type: "String"
+    AllowedPattern: "^[A-Za-z0-9+=,.@_-]{1,64}$"
+  TargetExecutionRolePath:
+    Type: "String"
+    Default: "/"
+    AllowedPattern: "^/(?:[A-Za-z0-9+=,.@_-]+/)*$"
+    MaxLength: 512
+  TargetIngressRoleName:
+    Type: "String"
+    AllowedPattern: "^[A-Za-z0-9+=,.@_-]{1,64}$"
+  TargetAiHandlerName:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^[A-Za-z0-9_-]{1,64}$"
+  TargetRestApiId:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^[a-z0-9]{10}$"
+  TargetExistingDeploymentId:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^[a-z0-9]{1,32}$"
+  AccessExpiresAt:
+    Type: "String"
+    AllowedPattern: "^20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+Rules:
+  TargetRequired:
+    Assertions:
+      -
+        Assert:
+          Fn::Or:
+            -
+              Fn::Not:
+                -
+                  Fn::Equals:
+                    -
+                      Ref: "TargetAiHandlerName"
+                    - ""
+            -
+              Fn::Not:
+                -
+                  Fn::Equals:
+                    -
+                      Ref: "TargetRestApiId"
+                    - ""
+        AssertDescription: "Provide at least one target from the reviewed CloudFormation plan."
+Conditions:
+  HasHandler:
+    Fn::Not:
+      -
+        Fn::Equals:
+          -
+            Ref: "TargetAiHandlerName"
+          - ""
+  HasRestApi:
+    Fn::Not:
+      -
+        Fn::Equals:
+          -
+            Ref: "TargetRestApiId"
+          - ""
+  HasExistingDeployment:
+    Fn::And:
+      -
+        Condition: "HasRestApi"
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "TargetExistingDeploymentId"
+              - ""
+Resources:
+  TemporaryAnswersExecutionPolicy:
+    Type: "AWS::IAM::ManagedPolicy"
+    Properties:
+      ManagedPolicyName:
+        Fn::Sub: "${AWS::StackName}-answers"
+      Roles:
+        -
+          Ref: "TargetExecutionRoleName"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          -
+            Fn::If:
+              - "HasHandler"
+              -
+                Effect: "Allow"
+                Action:
+                  - "lambda:AddPermission"
+                Resource:
+                  Fn::Sub: "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${TargetAiHandlerName}"
+                Condition:
+                  DateLessThan:
+                    aws:CurrentTime:
+                      Ref: "AccessExpiresAt"
+                  StringEquals:
+                    lambda:Principal: "apigateway.amazonaws.com"
+              -
+                Ref: "AWS::NoValue"
+          -
+            Fn::If:
+              - "HasHandler"
+              -
+                Effect: "Allow"
+                Action:
+                  - "lambda:GetPolicy"
+                  - "lambda:RemovePermission"
+                Resource:
+                  Fn::Sub: "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${TargetAiHandlerName}"
+                Condition:
+                  DateLessThan:
+                    aws:CurrentTime:
+                      Ref: "AccessExpiresAt"
+              -
+                Ref: "AWS::NoValue"
+          -
+            Fn::If:
+              - "HasRestApi"
+              -
+                Effect: "Allow"
+                Action:
+                  - "apigateway:GET"
+                  - "apigateway:POST"
+                Resource:
+                  Fn::Sub: "arn:${AWS::Partition}:apigateway:${AWS::Region}::/restapis/${TargetRestApiId}/deployments"
+                Condition:
+                  DateLessThan:
+                    aws:CurrentTime:
+                      Ref: "AccessExpiresAt"
+              -
+                Ref: "AWS::NoValue"
+          -
+            Fn::If:
+              - "HasRestApi"
+              -
+                Effect: "Allow"
+                Action:
+                  - "apigateway:GET"
+                  - "apigateway:DELETE"
+                Resource:
+                  Fn::Sub: "arn:${AWS::Partition}:apigateway:${AWS::Region}::/restapis/${TargetRestApiId}/deployments/*"
+                Condition:
+                  DateLessThan:
+                    aws:CurrentTime:
+                      Ref: "AccessExpiresAt"
+              -
+                Ref: "AWS::NoValue"
+          -
+            Fn::If:
+              - "HasRestApi"
+              -
+                Effect: "Allow"
+                Action:
+                  - "apigateway:GET"
+                  - "apigateway:PATCH"
+                Resource:
+                  Fn::Sub: "arn:${AWS::Partition}:apigateway:${AWS::Region}::/restapis/${TargetRestApiId}/stages/prod"
+                Condition:
+                  DateLessThan:
+                    aws:CurrentTime:
+                      Ref: "AccessExpiresAt"
+              -
+                Ref: "AWS::NoValue"
+          -
+            Fn::If:
+              - "HasExistingDeployment"
+              -
+                Effect: "Allow"
+                Action:
+                  - "apigateway:PATCH"
+                Resource:
+                  Fn::Sub: "arn:${AWS::Partition}:apigateway:${AWS::Region}::/restapis/${TargetRestApiId}/deployments/${TargetExistingDeploymentId}"
+                Condition:
+                  DateLessThan:
+                    aws:CurrentTime:
+                      Ref: "AccessExpiresAt"
+              -
+                Ref: "AWS::NoValue"
+  TemporaryExecutionPolicyVerification:
+    Type: "AWS::IAM::ManagedPolicy"
+    Properties:
+      ManagedPolicyName:
+        Fn::Sub: "${AWS::StackName}-verify"
+      Roles:
+        -
+          Ref: "TargetIngressRoleName"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          -
+            Effect: "Allow"
+            Action:
+              - "iam:SimulatePrincipalPolicy"
+            Resource:
+              Fn::Sub: "arn:${AWS::Partition}:iam::${AWS::AccountId}:role${TargetExecutionRolePath}${TargetExecutionRoleName}"
+            Condition:
+              DateLessThan:
+                aws:CurrentTime:
+                  Ref: "AccessExpiresAt"
+Outputs:
+  AccessExpiresAt:
+    Value:
+      Ref: "AccessExpiresAt"
