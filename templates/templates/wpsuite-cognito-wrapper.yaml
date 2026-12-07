@@ -1169,3 +1169,9 @@ Outputs:
       Fn::GetAtt:
         - "WrappedNestedStack"
         - "Outputs.SharedApiWebACLArn"
+  AnswersOAuthManagedLoginReady:
+    Description: "Forwarded AnswersOAuthManagedLoginReady output from wpsuite-cognito.yaml."
+    Value:
+      Fn::GetAtt:
+        - "WrappedNestedStack"
+        - "Outputs.AnswersOAuthManagedLoginReady"

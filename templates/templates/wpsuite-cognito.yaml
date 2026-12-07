@@ -15,7 +15,7 @@ Parameters:
     Description: "Create Cognito resources in this nested stack. When false, only existing identity outputs are exposed."
   TemplateVersion:
     Type: "String"
-    Default: "v1.1.33"
+    Default: "v1.1.37"
     Description: "Immutable WP Suite deployment template version."
   ArtifactRootPrefix:
     Type: "String"
@@ -63,7 +63,7 @@ Parameters:
   AgentComposerMcpOAuthConfig:
     Type: "String"
     Default: "false|https://example.com/connector/oauth/callback|https://example.com/mcp"
-    AllowedPattern: "^(true|false)\\|https://[^|\\s#]+\\|https://[^|\\s?#]+[^/|\\s?#](?:\\|(none|cognito-default)(?:\\|(?:https://[^|\\s#]+\\|https://[A-Za-z0-9.-]+/[A-Za-z0-9_-]{1,96}/[A-Za-z0-9_-]{1,96}/mcp|cimd\\|https://[A-Za-z0-9.-]+/[A-Za-z0-9_-]{1,96}/[A-Za-z0-9_-]{1,96}/mcp\\|https://(?![^,|]*\\*[^,|]*\\*)[A-Za-z0-9*.\\-]+/[A-Za-z0-9_.~/*\\-]+(?:,https://(?![^,|]*\\*[^,|]*\\*)[A-Za-z0-9*.\\-]+/[A-Za-z0-9_.~/*\\-]+){0,4}))?)?$"
+    AllowedPattern: "^(true|false)\\|https://[^|\\s#]+\\|https://[^|\\s?#]+[^/|\\s?#](?:\\|(none|cognito-default)(?:\\|(?:https://[^|\\s#]+\\|https://[A-Za-z0-9.-]+/[A-Za-z0-9_-]{1,96}/[A-Za-z0-9_-]{1,96}/mcp|cimd\\|https://[A-Za-z0-9.-]+/[A-Za-z0-9_-]{1,96}/[A-Za-z0-9_-]{1,96}/mcp\\|(?:https://(?![^,|]*\\*[^,|]*\\*)[A-Za-z0-9*.\\-]+/[A-Za-z0-9_.~/*\\-]+(?:,https://(?![^,|]*\\*[^,|]*\\*)[A-Za-z0-9*.\\-]+/[A-Za-z0-9_.~/*\\-]+){0,4})?))?)?$"
     Description: "Optional Composer OAuth: enabled|callback|resource, optionally followed by |branding and a relay suffix. Use relay-callback|relay-resource for a fixed client or cimd|relay-resource|metadata-url-patterns for client metadata."
     MaxLength: 2048
   AppName:
@@ -616,26 +616,6 @@ Conditions:
       -
         Condition: "CondHasUserPool"
       -
-        Fn::Or:
-          -
-            Condition: "CondCreateAgentComposerMcpOAuth"
-          -
-            Fn::Equals:
-              -
-                Fn::Select:
-                  - 4
-                  -
-                    Fn::Split:
-                      - "|"
-                      -
-                        Fn::Join:
-                          - "|"
-                          -
-                            -
-                              Ref: "AgentComposerMcpOAuthConfig"
-                            - "|||"
-              - "cimd"
-      -
         Fn::Not:
           -
             Fn::Equals:
@@ -698,6 +678,28 @@ Conditions:
                           Ref: "AgentComposerMcpOAuthConfig"
                         - "|||"
           - "cimd"
+  CondConfigureRelayCimdList:
+    Fn::And:
+      -
+        Condition: "CondCreateAgentComposerRelayCimd"
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Fn::Select:
+                  - 6
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - "|"
+                          -
+                            -
+                              Ref: "AgentComposerMcpOAuthConfig"
+                            - "|||"
+              - ""
   CondCreateIdentityPool:
     Fn::And:
       -
@@ -1375,7 +1377,7 @@ Conditions:
       -
         Condition: "TemplateEnabled"
       -
-        Condition: "CondCreateAgentComposerRelayCimd"
+        Condition: "CondConfigureRelayCimdList"
   UserPoolDomainTemplateEnabledCondition:
     Fn::And:
       -
@@ -4653,6 +4655,17 @@ Outputs:
                         Ref: "AgentComposerMcpOAuthConfig"
                       - "|||"
         - ""
+  AnswersOAuthManagedLoginReady:
+    Description: "Whether this deployment manages the Cognito login domain for External Answers."
+    Value:
+      Fn::If:
+        - "TemplateEnabled"
+        -
+          Fn::If:
+            - "CondCreateDomain"
+            - "true"
+            - "false"
+        - "false"
   UserPoolDomain:
     Description: "Cognito User Pool hosted UI domain."
     Value:

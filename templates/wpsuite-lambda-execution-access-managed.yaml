@@ -1,0 +1,657 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "Temporary execution access for the reviewed WP Suite Lambda updates and rollback."
+Parameters:
+  TargetExecutionRoleName:
+    Type: "String"
+    AllowedPattern: "^[A-Za-z0-9+=,.@_-]{1,64}$"
+  TargetExecutionRolePath:
+    Type: "String"
+    AllowedPattern: "^/(?:[A-Za-z0-9+=,.@_-]+/)*$"
+    MaxLength: 512
+  TargetIngressRoleName:
+    Type: "String"
+    AllowedPattern: "^[A-Za-z0-9+=,.@_-]{1,64}$"
+  AccessExpiresAt:
+    Type: "String"
+    AllowedPattern: "^20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+  GetFunctionArns:
+    Type: "CommaDelimitedList"
+    Default: ""
+    AllowedPattern: "^$|^arn:aws:lambda:[a-z0-9-]+:[0-9]{12}:function:[A-Za-z0-9_-]{1,64}$"
+  CodeFunctionArns:
+    Type: "CommaDelimitedList"
+    Default: ""
+    AllowedPattern: "^$|^arn:aws:lambda:[a-z0-9-]+:[0-9]{12}:function:[A-Za-z0-9_-]{1,64}$"
+  ConfigurationFunctionArns:
+    Type: "CommaDelimitedList"
+    Default: ""
+    AllowedPattern: "^$|^arn:aws:lambda:[a-z0-9-]+:[0-9]{12}:function:[A-Za-z0-9_-]{1,64}$"
+  RuntimeRole1:
+    Type: "String"
+    Default: ""
+    MaxLength: 512
+    AllowedPattern: "^$|^/(?:[A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$"
+  AssociatedFunction1:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^[A-Za-z0-9_-]{1,64}$"
+  RuntimeRole2:
+    Type: "String"
+    Default: ""
+    MaxLength: 512
+    AllowedPattern: "^$|^/(?:[A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$"
+  AssociatedFunction2:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^[A-Za-z0-9_-]{1,64}$"
+  RuntimeRole3:
+    Type: "String"
+    Default: ""
+    MaxLength: 512
+    AllowedPattern: "^$|^/(?:[A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$"
+  AssociatedFunction3:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^[A-Za-z0-9_-]{1,64}$"
+  RuntimeRole4:
+    Type: "String"
+    Default: ""
+    MaxLength: 512
+    AllowedPattern: "^$|^/(?:[A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$"
+  AssociatedFunction4:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^[A-Za-z0-9_-]{1,64}$"
+  RuntimeRole5:
+    Type: "String"
+    Default: ""
+    MaxLength: 512
+    AllowedPattern: "^$|^/(?:[A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$"
+  AssociatedFunction5:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^[A-Za-z0-9_-]{1,64}$"
+  RuntimeRole6:
+    Type: "String"
+    Default: ""
+    MaxLength: 512
+    AllowedPattern: "^$|^/(?:[A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$"
+  AssociatedFunction6:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^[A-Za-z0-9_-]{1,64}$"
+  RuntimeRole7:
+    Type: "String"
+    Default: ""
+    MaxLength: 512
+    AllowedPattern: "^$|^/(?:[A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$"
+  AssociatedFunction7:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^[A-Za-z0-9_-]{1,64}$"
+  RuntimeRole8:
+    Type: "String"
+    Default: ""
+    MaxLength: 512
+    AllowedPattern: "^$|^/(?:[A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$"
+  AssociatedFunction8:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^[A-Za-z0-9_-]{1,64}$"
+  RuntimeRole9:
+    Type: "String"
+    Default: ""
+    MaxLength: 512
+    AllowedPattern: "^$|^/(?:[A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$"
+  AssociatedFunction9:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^[A-Za-z0-9_-]{1,64}$"
+  RuntimeRole10:
+    Type: "String"
+    Default: ""
+    MaxLength: 512
+    AllowedPattern: "^$|^/(?:[A-Za-z0-9+=,.@_-]+/)*[A-Za-z0-9+=,.@_-]{1,64}$"
+  AssociatedFunction10:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^[A-Za-z0-9_-]{1,64}$"
+Conditions:
+  HasGet:
+    Fn::Not:
+      -
+        Fn::Equals:
+          -
+            Fn::Join:
+              - ""
+              -
+                Ref: "GetFunctionArns"
+          - ""
+  HasCode:
+    Fn::Not:
+      -
+        Fn::Equals:
+          -
+            Fn::Join:
+              - ""
+              -
+                Ref: "CodeFunctionArns"
+          - ""
+  HasConfiguration:
+    Fn::Not:
+      -
+        Fn::Equals:
+          -
+            Fn::Join:
+              - ""
+              -
+                Ref: "ConfigurationFunctionArns"
+          - ""
+  HasRole1:
+    Fn::And:
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "RuntimeRole1"
+              - ""
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "AssociatedFunction1"
+              - ""
+  HasRole2:
+    Fn::And:
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "RuntimeRole2"
+              - ""
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "AssociatedFunction2"
+              - ""
+  HasRole3:
+    Fn::And:
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "RuntimeRole3"
+              - ""
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "AssociatedFunction3"
+              - ""
+  HasRole4:
+    Fn::And:
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "RuntimeRole4"
+              - ""
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "AssociatedFunction4"
+              - ""
+  HasRole5:
+    Fn::And:
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "RuntimeRole5"
+              - ""
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "AssociatedFunction5"
+              - ""
+  HasRole6:
+    Fn::And:
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "RuntimeRole6"
+              - ""
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "AssociatedFunction6"
+              - ""
+  HasRole7:
+    Fn::And:
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "RuntimeRole7"
+              - ""
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "AssociatedFunction7"
+              - ""
+  HasRole8:
+    Fn::And:
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "RuntimeRole8"
+              - ""
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "AssociatedFunction8"
+              - ""
+  HasRole9:
+    Fn::And:
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "RuntimeRole9"
+              - ""
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "AssociatedFunction9"
+              - ""
+  HasRole10:
+    Fn::And:
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "RuntimeRole10"
+              - ""
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "AssociatedFunction10"
+              - ""
+Resources:
+  TemporaryLambdaExecutionPolicy:
+    Type: "AWS::IAM::ManagedPolicy"
+    Properties:
+      ManagedPolicyName:
+        Fn::Sub: "${AWS::StackName}-lambda"
+      Roles:
+        -
+          Ref: "TargetExecutionRoleName"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          -
+            Fn::If:
+              - "HasGet"
+              -
+                Effect: "Allow"
+                Action: "lambda:GetFunction"
+                Resource:
+                  Ref: "GetFunctionArns"
+                Condition:
+                  DateLessThan:
+                    aws:CurrentTime:
+                      Ref: "AccessExpiresAt"
+              -
+                Ref: "AWS::NoValue"
+          -
+            Fn::If:
+              - "HasCode"
+              -
+                Effect: "Allow"
+                Action: "lambda:UpdateFunctionCode"
+                Resource:
+                  Ref: "CodeFunctionArns"
+                Condition:
+                  DateLessThan:
+                    aws:CurrentTime:
+                      Ref: "AccessExpiresAt"
+              -
+                Ref: "AWS::NoValue"
+          -
+            Fn::If:
+              - "HasConfiguration"
+              -
+                Effect: "Allow"
+                Action: "lambda:UpdateFunctionConfiguration"
+                Resource:
+                  Ref: "ConfigurationFunctionArns"
+                Condition:
+                  DateLessThan:
+                    aws:CurrentTime:
+                      Ref: "AccessExpiresAt"
+              -
+                Ref: "AWS::NoValue"
+          -
+            Fn::If:
+              - "HasRole1"
+              -
+                Effect: "Allow"
+                Action: "iam:PassRole"
+                Resource:
+                  Fn::Sub:
+                    - "arn:${AWS::Partition}:iam::${AWS::AccountId}:role${RuntimeRole}"
+                    -
+                      RuntimeRole:
+                        Ref: "RuntimeRole1"
+                Condition:
+                  DateLessThan:
+                    aws:CurrentTime:
+                      Ref: "AccessExpiresAt"
+                  StringEquals:
+                    iam:PassedToService: "lambda.amazonaws.com"
+                  ArnEquals:
+                    iam:AssociatedResourceArn:
+                      Fn::Sub:
+                        - "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${FunctionName}"
+                        -
+                          FunctionName:
+                            Ref: "AssociatedFunction1"
+              -
+                Ref: "AWS::NoValue"
+          -
+            Fn::If:
+              - "HasRole2"
+              -
+                Effect: "Allow"
+                Action: "iam:PassRole"
+                Resource:
+                  Fn::Sub:
+                    - "arn:${AWS::Partition}:iam::${AWS::AccountId}:role${RuntimeRole}"
+                    -
+                      RuntimeRole:
+                        Ref: "RuntimeRole2"
+                Condition:
+                  DateLessThan:
+                    aws:CurrentTime:
+                      Ref: "AccessExpiresAt"
+                  StringEquals:
+                    iam:PassedToService: "lambda.amazonaws.com"
+                  ArnEquals:
+                    iam:AssociatedResourceArn:
+                      Fn::Sub:
+                        - "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${FunctionName}"
+                        -
+                          FunctionName:
+                            Ref: "AssociatedFunction2"
+              -
+                Ref: "AWS::NoValue"
+          -
+            Fn::If:
+              - "HasRole3"
+              -
+                Effect: "Allow"
+                Action: "iam:PassRole"
+                Resource:
+                  Fn::Sub:
+                    - "arn:${AWS::Partition}:iam::${AWS::AccountId}:role${RuntimeRole}"
+                    -
+                      RuntimeRole:
+                        Ref: "RuntimeRole3"
+                Condition:
+                  DateLessThan:
+                    aws:CurrentTime:
+                      Ref: "AccessExpiresAt"
+                  StringEquals:
+                    iam:PassedToService: "lambda.amazonaws.com"
+                  ArnEquals:
+                    iam:AssociatedResourceArn:
+                      Fn::Sub:
+                        - "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${FunctionName}"
+                        -
+                          FunctionName:
+                            Ref: "AssociatedFunction3"
+              -
+                Ref: "AWS::NoValue"
+          -
+            Fn::If:
+              - "HasRole4"
+              -
+                Effect: "Allow"
+                Action: "iam:PassRole"
+                Resource:
+                  Fn::Sub:
+                    - "arn:${AWS::Partition}:iam::${AWS::AccountId}:role${RuntimeRole}"
+                    -
+                      RuntimeRole:
+                        Ref: "RuntimeRole4"
+                Condition:
+                  DateLessThan:
+                    aws:CurrentTime:
+                      Ref: "AccessExpiresAt"
+                  StringEquals:
+                    iam:PassedToService: "lambda.amazonaws.com"
+                  ArnEquals:
+                    iam:AssociatedResourceArn:
+                      Fn::Sub:
+                        - "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${FunctionName}"
+                        -
+                          FunctionName:
+                            Ref: "AssociatedFunction4"
+              -
+                Ref: "AWS::NoValue"
+          -
+            Fn::If:
+              - "HasRole5"
+              -
+                Effect: "Allow"
+                Action: "iam:PassRole"
+                Resource:
+                  Fn::Sub:
+                    - "arn:${AWS::Partition}:iam::${AWS::AccountId}:role${RuntimeRole}"
+                    -
+                      RuntimeRole:
+                        Ref: "RuntimeRole5"
+                Condition:
+                  DateLessThan:
+                    aws:CurrentTime:
+                      Ref: "AccessExpiresAt"
+                  StringEquals:
+                    iam:PassedToService: "lambda.amazonaws.com"
+                  ArnEquals:
+                    iam:AssociatedResourceArn:
+                      Fn::Sub:
+                        - "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${FunctionName}"
+                        -
+                          FunctionName:
+                            Ref: "AssociatedFunction5"
+              -
+                Ref: "AWS::NoValue"
+          -
+            Fn::If:
+              - "HasRole6"
+              -
+                Effect: "Allow"
+                Action: "iam:PassRole"
+                Resource:
+                  Fn::Sub:
+                    - "arn:${AWS::Partition}:iam::${AWS::AccountId}:role${RuntimeRole}"
+                    -
+                      RuntimeRole:
+                        Ref: "RuntimeRole6"
+                Condition:
+                  DateLessThan:
+                    aws:CurrentTime:
+                      Ref: "AccessExpiresAt"
+                  StringEquals:
+                    iam:PassedToService: "lambda.amazonaws.com"
+                  ArnEquals:
+                    iam:AssociatedResourceArn:
+                      Fn::Sub:
+                        - "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${FunctionName}"
+                        -
+                          FunctionName:
+                            Ref: "AssociatedFunction6"
+              -
+                Ref: "AWS::NoValue"
+          -
+            Fn::If:
+              - "HasRole7"
+              -
+                Effect: "Allow"
+                Action: "iam:PassRole"
+                Resource:
+                  Fn::Sub:
+                    - "arn:${AWS::Partition}:iam::${AWS::AccountId}:role${RuntimeRole}"
+                    -
+                      RuntimeRole:
+                        Ref: "RuntimeRole7"
+                Condition:
+                  DateLessThan:
+                    aws:CurrentTime:
+                      Ref: "AccessExpiresAt"
+                  StringEquals:
+                    iam:PassedToService: "lambda.amazonaws.com"
+                  ArnEquals:
+                    iam:AssociatedResourceArn:
+                      Fn::Sub:
+                        - "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${FunctionName}"
+                        -
+                          FunctionName:
+                            Ref: "AssociatedFunction7"
+              -
+                Ref: "AWS::NoValue"
+          -
+            Fn::If:
+              - "HasRole8"
+              -
+                Effect: "Allow"
+                Action: "iam:PassRole"
+                Resource:
+                  Fn::Sub:
+                    - "arn:${AWS::Partition}:iam::${AWS::AccountId}:role${RuntimeRole}"
+                    -
+                      RuntimeRole:
+                        Ref: "RuntimeRole8"
+                Condition:
+                  DateLessThan:
+                    aws:CurrentTime:
+                      Ref: "AccessExpiresAt"
+                  StringEquals:
+                    iam:PassedToService: "lambda.amazonaws.com"
+                  ArnEquals:
+                    iam:AssociatedResourceArn:
+                      Fn::Sub:
+                        - "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${FunctionName}"
+                        -
+                          FunctionName:
+                            Ref: "AssociatedFunction8"
+              -
+                Ref: "AWS::NoValue"
+          -
+            Fn::If:
+              - "HasRole9"
+              -
+                Effect: "Allow"
+                Action: "iam:PassRole"
+                Resource:
+                  Fn::Sub:
+                    - "arn:${AWS::Partition}:iam::${AWS::AccountId}:role${RuntimeRole}"
+                    -
+                      RuntimeRole:
+                        Ref: "RuntimeRole9"
+                Condition:
+                  DateLessThan:
+                    aws:CurrentTime:
+                      Ref: "AccessExpiresAt"
+                  StringEquals:
+                    iam:PassedToService: "lambda.amazonaws.com"
+                  ArnEquals:
+                    iam:AssociatedResourceArn:
+                      Fn::Sub:
+                        - "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${FunctionName}"
+                        -
+                          FunctionName:
+                            Ref: "AssociatedFunction9"
+              -
+                Ref: "AWS::NoValue"
+          -
+            Fn::If:
+              - "HasRole10"
+              -
+                Effect: "Allow"
+                Action: "iam:PassRole"
+                Resource:
+                  Fn::Sub:
+                    - "arn:${AWS::Partition}:iam::${AWS::AccountId}:role${RuntimeRole}"
+                    -
+                      RuntimeRole:
+                        Ref: "RuntimeRole10"
+                Condition:
+                  DateLessThan:
+                    aws:CurrentTime:
+                      Ref: "AccessExpiresAt"
+                  StringEquals:
+                    iam:PassedToService: "lambda.amazonaws.com"
+                  ArnEquals:
+                    iam:AssociatedResourceArn:
+                      Fn::Sub:
+                        - "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${FunctionName}"
+                        -
+                          FunctionName:
+                            Ref: "AssociatedFunction10"
+              -
+                Ref: "AWS::NoValue"
+  TemporaryLambdaPolicyVerification:
+    Type: "AWS::IAM::ManagedPolicy"
+    Properties:
+      ManagedPolicyName:
+        Fn::Sub: "${AWS::StackName}-verify"
+      Roles:
+        -
+          Ref: "TargetIngressRoleName"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          -
+            Effect: "Allow"
+            Action: "iam:SimulatePrincipalPolicy"
+            Resource:
+              Fn::Sub: "arn:${AWS::Partition}:iam::${AWS::AccountId}:role${TargetExecutionRolePath}${TargetExecutionRoleName}"
+            Condition:
+              DateLessThan:
+                aws:CurrentTime:
+                  Ref: "AccessExpiresAt"
+Outputs:
+  AccessExpiresAt:
+    Value:
+      Ref: "AccessExpiresAt"

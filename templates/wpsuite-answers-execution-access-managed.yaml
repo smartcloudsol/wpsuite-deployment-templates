@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: "Temporary execution access for the reviewed WP Suite External Answers deployment and rollback."
+Description: "Temporary execution access for the reviewed WP Suite Answers and MCP OAuth deployment and rollback."
 Parameters:
   TargetExecutionRoleName:
     Type: "String"
@@ -24,6 +24,14 @@ Parameters:
     Type: "String"
     Default: ""
     AllowedPattern: "^$|^[a-z0-9]{1,32}$"
+  TargetAnswersUserPoolId:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^[a-z]{2}-[a-z]+-[0-9]_[A-Za-z0-9]+$"
+  TargetRelayCimdUserPoolId:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^[a-z]{2}-[a-z]+-[0-9]_[A-Za-z0-9]+$"
   AccessExpiresAt:
     Type: "String"
     AllowedPattern: "^20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
@@ -47,6 +55,20 @@ Rules:
                     -
                       Ref: "TargetRestApiId"
                     - ""
+            -
+              Fn::Not:
+                -
+                  Fn::Equals:
+                    -
+                      Ref: "TargetAnswersUserPoolId"
+                    - ""
+            -
+              Fn::Not:
+                -
+                  Fn::Equals:
+                    -
+                      Ref: "TargetRelayCimdUserPoolId"
+                    - ""
         AssertDescription: "Provide at least one target from the reviewed CloudFormation plan."
 Conditions:
   HasHandler:
@@ -62,6 +84,20 @@ Conditions:
         Fn::Equals:
           -
             Ref: "TargetRestApiId"
+          - ""
+  HasAnswersUserPool:
+    Fn::Not:
+      -
+        Fn::Equals:
+          -
+            Ref: "TargetAnswersUserPoolId"
+          - ""
+  HasRelayCimdUserPool:
+    Fn::Not:
+      -
+        Fn::Equals:
+          -
+            Ref: "TargetRelayCimdUserPoolId"
           - ""
   HasExistingDeployment:
     Fn::And:
@@ -176,6 +212,51 @@ Resources:
                   - "apigateway:PATCH"
                 Resource:
                   Fn::Sub: "arn:${AWS::Partition}:apigateway:${AWS::Region}::/restapis/${TargetRestApiId}/deployments/${TargetExistingDeploymentId}"
+                Condition:
+                  DateLessThan:
+                    aws:CurrentTime:
+                      Ref: "AccessExpiresAt"
+              -
+                Ref: "AWS::NoValue"
+          -
+            Fn::If:
+              - "HasAnswersUserPool"
+              -
+                Effect: "Allow"
+                Action:
+                  - "cognito-idp:CreateResourceServer"
+                  - "cognito-idp:DescribeResourceServer"
+                  - "cognito-idp:UpdateResourceServer"
+                  - "cognito-idp:DeleteResourceServer"
+                  - "cognito-idp:CreateUserPoolClient"
+                  - "cognito-idp:DescribeUserPoolClient"
+                  - "cognito-idp:UpdateUserPoolClient"
+                  - "cognito-idp:DeleteUserPoolClient"
+                  - "cognito-idp:CreateManagedLoginBranding"
+                  - "cognito-idp:DescribeManagedLoginBrandingByClient"
+                  - "cognito-idp:DescribeManagedLoginBranding"
+                  - "cognito-idp:UpdateManagedLoginBranding"
+                  - "cognito-idp:DeleteManagedLoginBranding"
+                Resource:
+                  Fn::Sub: "arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/${TargetAnswersUserPoolId}"
+                Condition:
+                  DateLessThan:
+                    aws:CurrentTime:
+                      Ref: "AccessExpiresAt"
+              -
+                Ref: "AWS::NoValue"
+          -
+            Fn::If:
+              - "HasRelayCimdUserPool"
+              -
+                Effect: "Allow"
+                Action:
+                  - "cognito-idp:CreateCIMDPolicy"
+                  - "cognito-idp:DescribeCIMDPolicy"
+                  - "cognito-idp:UpdateCIMDPolicy"
+                  - "cognito-idp:DeleteCIMDPolicy"
+                Resource:
+                  Fn::Sub: "arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/${TargetRelayCimdUserPoolId}"
                 Condition:
                   DateLessThan:
                     aws:CurrentTime:

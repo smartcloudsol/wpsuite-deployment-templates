@@ -27,6 +27,17 @@ Parameters:
       - "marketplace_secret"
       - "direct"
     Description: "How this wrapper receives the WP Suite deployment context."
+  ExternalAnswersOAuthReady:
+    Type: "String"
+    Default: "false"
+    AllowedValues:
+      - "true"
+      - "false"
+    Description: "Forwarded WP Suite nested stack parameter ExternalAnswersOAuthReady."
+  ExternalAnswersOAuthCallbackUrl:
+    Type: "String"
+    Default: "https://chatgpt.com/connector_platform_oauth_redirect"
+    Description: "Forwarded WP Suite nested stack parameter ExternalAnswersOAuthCallbackUrl."
   IntegrationEventBusName:
     Type: "String"
     Default: "default"
@@ -452,6 +463,10 @@ Resources:
                     Ref: "WpSuiteDeploymentSecretArn"
             -
               Ref: "PrmTagValue"
+        ExternalAnswersOAuthReady:
+          Ref: "ExternalAnswersOAuthReady"
+        ExternalAnswersOAuthCallbackUrl:
+          Ref: "ExternalAnswersOAuthCallbackUrl"
         IntegrationEventBusName:
           Ref: "IntegrationEventBusName"
         IntegrationEventConsumersEnabled:

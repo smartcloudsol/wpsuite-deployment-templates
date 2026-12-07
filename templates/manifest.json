@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-06T13:11:48.281212+00:00",
-  "templateVersion": "v1.1.33",
+  "generatedAt": "2026-12-07T21:24:19.354142+00:00",
+  "templateVersion": "v1.1.37",
   "sourceProject": "@wpsuite/deployment-orchestration",
   "sourceGeneratedDirectory": "generated/templates",
   "templates": [
@@ -9,28 +9,28 @@
       "kind": "wrapper",
       "path": "templates/templates/wpsuite-ai-kit-backend-wrapper.yaml",
       "description": "WP Suite AI Kit backend Marketplace deployment wrapper template",
-      "sha256": "dc4daf6f87d8e6362525081f34ad663204aa1318d7869ee0d71366d2aaef0794"
+      "sha256": "bcee9ada23781e80fbbe67e64c0b2090d9f7d92d16b4f2d4349144cb0f51063e"
     },
     {
       "name": "wpsuite-ai-kit-backend.yaml",
       "kind": "nested",
       "path": "templates/templates/wpsuite-ai-kit-backend.yaml",
       "description": "WP Suite AI Kit backend nested template for Marketplace Deployment Access",
-      "sha256": "a4bca643d0633918ab42ad5add2328712154106bb20c7974ccb75953b80d0c9b"
+      "sha256": "258bcc955bfe64ce702ee9bc373d80e1df80e0cb4a01b767504f73898bc6e25b"
     },
     {
       "name": "wpsuite-cognito-wrapper.yaml",
       "kind": "wrapper",
       "path": "templates/templates/wpsuite-cognito-wrapper.yaml",
       "description": "WP Suite Cognito Marketplace deployment wrapper template",
-      "sha256": "688f870f10bacaf2aa50b134c1d23388fc54b7f01c86cd7e3d7313f7028b27f0"
+      "sha256": "804611caf79ff2346c104984722d843138dce84aacb1c7da0e66864ec3b155ec"
     },
     {
       "name": "wpsuite-cognito.yaml",
       "kind": "nested",
       "path": "templates/templates/wpsuite-cognito.yaml",
       "description": "WP Suite Cognito nested template for Marketplace Deployment Access",
-      "sha256": "5333a269a32f9f0f36c8996c0d502b82fd44a164ea916f473872f522540f7229"
+      "sha256": "d43ce2f39ab8dba89a3d956f1aa3f2ec578eb7994342bc780656d5527db852e6"
     },
     {
       "name": "wpsuite-commerce-backend.yaml",
@@ -44,7 +44,7 @@
       "kind": "wrapper",
       "path": "templates/templates/wpsuite-commerce-deployment-wrapper.yaml",
       "description": "WP Suite Commerce component for Cloud Deployment.",
-      "sha256": "40ff070b18e08a1f32efc1cd84517b13b33ea7b2b21218c188fa62bcc8c667af"
+      "sha256": "d176a789858f90171520efaa7b833f5b184e3f3f6bef3e2cac5f7fb1455d02d2"
     },
     {
       "name": "wpsuite-commerce-email-adapter.yaml",
@@ -65,7 +65,7 @@
       "kind": "nested",
       "path": "templates/templates/wpsuite-dr-backup.yaml",
       "description": "WP Suite DR backup nested template for Marketplace Deployment Access",
-      "sha256": "a11709c8f9829c8933823682713530b7d9d5cb7f0cf735efa10561b51e133658"
+      "sha256": "5355bfb7a6973e7c9816c0b697343946990d186184068f8e949bf8df85659175"
     },
     {
       "name": "wpsuite-flow-backend-wrapper.yaml",
@@ -79,7 +79,7 @@
       "kind": "nested",
       "path": "templates/templates/wpsuite-flow-backend.yaml",
       "description": "WP Suite Flow backend nested template for Marketplace Deployment Access",
-      "sha256": "ec626a9b21131a73d134b0edc279550399a641fc0f98c3ca08a53d8b3689b426"
+      "sha256": "868fd8c517142f5fb0f4ba968510348b08c71f37e68a986570655c1664dcf7cb"
     },
     {
       "name": "wpsuite-static-site-guardian-wrapper.yaml",
@@ -93,35 +93,42 @@
       "kind": "nested",
       "path": "templates/templates/wpsuite-static-site-guardian.yaml",
       "description": "WP Suite Site Guardian nested template for Marketplace Deployment Access",
-      "sha256": "3a51901b845e3c62aee43f13f2aef27f436d9c9a0c36a9775dfde4028d8ccd01"
+      "sha256": "8682d1dc8d416c562dea95e0aa8a0e6f14e74a21f74aa14148abfd003c735d83"
     },
     {
       "name": "wpsuite-answers-execution-access-managed.yaml",
       "kind": "update-access-repair",
       "path": "templates/wpsuite-answers-execution-access-managed.yaml",
       "description": "Temporary execution access for the reviewed WP Suite External Answers deployment and rollback.",
-      "sha256": "240cd0245f182d7879c94af04bab5f6baa3aef806494be79c245dfbb4c0c4cc0"
+      "sha256": "108f23b2feca966bcc09561cdc8f467043b88bc17e8db5604d86047159fbe440"
     },
     {
       "name": "wpsuite-deployment-orchestrator-direct.yaml",
       "kind": "root-direct",
       "path": "templates/wpsuite-deployment-orchestrator-direct.yaml",
       "description": "WP Suite Cloud Deployment - Deploy the WP Suite backend into your own AWS account with the services required by your selected WP Suite products. Launched from the WP Suite console.",
-      "sha256": "c61cea9ac608126fba7c90c06fe918d27728379ff63bbe581361137426333ebd"
+      "sha256": "437e5b96b395f79b724b7da8705e06f34dd6f8e5cec7733d4c91e2678995adf1"
     },
     {
       "name": "wpsuite-deployment-orchestrator.yaml",
       "kind": "root",
       "path": "templates/wpsuite-deployment-orchestrator.yaml",
       "description": "WP Suite Cloud Deployment - Deploy the WP Suite backend into your own AWS account with the services required by your selected WP Suite products. AWS Marketplace Quick Launch through WP Suite Deployment Access.",
-      "sha256": "c42309ff7126acb6601ef0c3a1872c5d3d8c64efe95c2ab070414be150e22f28"
+      "sha256": "9e6341803552bf9c32be0a0bed96d75b652094b753826429eabe1e1519b0978f"
     },
     {
       "name": "wpsuite-deployment-update-access-repair.yaml",
       "kind": "update-access-repair",
       "path": "templates/wpsuite-deployment-update-access-repair.yaml",
       "description": "WP Suite deployment update access repair (v1.1.33)",
-      "sha256": "923c08215fd46009f3e9b415c9d8db8465fcb0b4959ac88196452e465bf9bfbe"
+      "sha256": "db8e364cffcd95f0302a3589f4d27057b9972824d40d5e8779de366625383e1f"
+    },
+    {
+      "name": "wpsuite-lambda-execution-access-managed.yaml",
+      "kind": "lambda-execution-access",
+      "path": "templates/wpsuite-lambda-execution-access-managed.yaml",
+      "description": "WP Suite Cloud Deployment Lambda execution access policy",
+      "sha256": "1c5f9070b8d317b74294dfc9f29aef3f5db310031699624ba9dffde135c8efbc"
     }
   ]
 }

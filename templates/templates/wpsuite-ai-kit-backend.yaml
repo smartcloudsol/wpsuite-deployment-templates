@@ -15,6 +15,19 @@ Parameters:
     Default: "pc:5d8wq5hg1d54kb933ntenntiu"
     AllowedPattern: "^pc:[a-z0-9]+$"
     Description: "AWS Partner Revenue Measurement tag value for WP Suite Deployment Access resources."
+  ExternalAnswersOAuthReady:
+    Type: "String"
+    Default: "false"
+    AllowedValues:
+      - "true"
+      - "false"
+    Description: "Provision a separate Answers app client in the linked user pool with an existing managed login domain."
+  ExternalAnswersOAuthCallbackUrl:
+    Type: "String"
+    Default: "https://chatgpt.com/connector_platform_oauth_redirect"
+    AllowedPattern: "^https://[a-zA-Z0-9.-]+(?::[0-9]+)?/[^\\s#,*]*$"
+    Description: "Exact callback registered by the external OAuth client."
+    MaxLength: 256
   McpBrokerPrincipalArn:
     Type: "String"
     Default: ""
@@ -80,7 +93,7 @@ Parameters:
     Description: "Category path rollout. Use ready only after all producers reconcile and Knowledge Base ingestion completes."
   TemplateVersion:
     Type: "String"
-    Default: "v1.1.33"
+    Default: "v1.1.37"
     Description: "Immutable WP Suite deployment template version."
   RuntimeArtifactRevision:
     Type: "String"
@@ -747,6 +760,29 @@ Conditions:
       -
         Ref: "AdminApiAuthMode"
       - "COGNITO"
+  ProvisionExternalAnswersOAuth:
+    Fn::And:
+      -
+        Condition: "UseCustomDomain"
+      -
+        Condition: "UseAdminCognito"
+      -
+        Fn::Equals:
+          -
+            Ref: "ExternalAnswersOAuthReady"
+          - "true"
+      -
+        Fn::Equals:
+          -
+            Fn::Select:
+              - 0
+              -
+                Fn::Split:
+                  - "_"
+                  -
+                    Ref: "AdminCognitoUserPoolId"
+          -
+            Ref: "AWS::Region"
   HasAdminCognitoScopes:
     Fn::Not:
       -
@@ -1138,6 +1174,30 @@ Conditions:
         Condition: "TemplateEnabled"
       -
         Condition: "CreateNewDocsBucket"
+  ExternalAnswersOAuthResourceServerTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "ProvisionExternalAnswersOAuth"
+  ExternalAnswersOAuthClientTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "ProvisionExternalAnswersOAuth"
+  ExternalAnswersOAuthBrandingTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "ProvisionExternalAnswersOAuth"
+  ExternalAnswersOAuthBootstrapTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "ProvisionExternalAnswersOAuth"
   KnowledgeBaseTemplateEnabledCondition:
     Fn::And:
       -
@@ -1820,32 +1880,6 @@ Conditions:
       -
         Condition: "WAFEnabled"
 Resources:
-  PublicAnswersBootstrap:
-    Type: "Custom::PublicAnswersBootstrap"
-    Properties:
-      ServiceToken:
-        Fn::GetAtt:
-          - "CustomResourceManager"
-          - "Arn"
-      BucketName:
-        Fn::If:
-          - "UseProvidedDocsBucket"
-          -
-            Ref: "DocsBucketName"
-          -
-            Ref: "DocsBucket"
-      ConfigPrefix:
-        Ref: "ConfigPrefix"
-      Environment:
-        Ref: "Environment"
-      Resource:
-        Fn::If:
-          - "UseCustomDomain"
-          -
-            Fn::Sub: "https://${ApiCustomDomainName}/external/answers/public/mcp"
-          -
-            Fn::Sub: "https://${RestApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/prod/external/answers/public/mcp"
-    Condition: "TemplateEnabled"
   AiHandlerFunctionLogGroup:
     Type: "AWS::Logs::LogGroup"
     Properties:
@@ -4472,6 +4506,165 @@ Resources:
       BucketName:
         Ref: "DocsBucket"
     Condition: "DocsBucketCleanerTemplateEnabledCondition"
+  PublicAnswersBootstrap:
+    Type: "Custom::PublicAnswersBootstrap"
+    Properties:
+      ServiceToken:
+        Fn::GetAtt:
+          - "CustomResourceManager"
+          - "Arn"
+      BucketName:
+        Fn::If:
+          - "UseProvidedDocsBucket"
+          -
+            Ref: "DocsBucketName"
+          -
+            Ref: "DocsBucket"
+      ConfigPrefix:
+        Ref: "ConfigPrefix"
+      Environment:
+        Ref: "Environment"
+      Resource:
+        Fn::If:
+          - "UseCustomDomain"
+          -
+            Fn::Sub: "https://${ApiCustomDomainName}/external/answers/public/mcp"
+          -
+            Fn::Sub: "https://${RestApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/prod/external/answers/public/mcp"
+    UpdateReplacePolicy: "Retain"
+    DeletionPolicy: "Retain"
+    Condition: "TemplateEnabled"
+  ExternalAnswersOAuthResourceServer:
+    Type: "AWS::Cognito::UserPoolResourceServer"
+    Properties:
+      UserPoolId:
+        Ref: "AdminCognitoUserPoolId"
+      Identifier:
+        Fn::Sub: "https://${ApiCustomDomainName}/external/answers/mcp/managed"
+      Name: "WP Suite External Answers"
+      Scopes:
+        -
+          ScopeName: "answers.metadata.read"
+          ScopeDescription: "Read approved knowledge metadata."
+        -
+          ScopeName: "answers.knowledge.retrieve"
+          ScopeDescription: "Retrieve approved excerpts and citations."
+        -
+          ScopeName: "answers.knowledge.ask"
+          ScopeDescription: "Request sourced answers."
+        -
+          ScopeName: "answers.tools.read"
+          ScopeDescription: "Discover separately approved read-only tools."
+        -
+          ScopeName: "answers.tools.invoke"
+          ScopeDescription: "Invoke separately approved read-only tools."
+    Condition: "ExternalAnswersOAuthResourceServerTemplateEnabledCondition"
+  ExternalAnswersOAuthClient:
+    Type: "AWS::Cognito::UserPoolClient"
+    Properties:
+      UserPoolId:
+        Ref: "AdminCognitoUserPoolId"
+      ClientName:
+        Fn::Sub: "${AppName}-external-answers"
+      GenerateSecret: false
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows:
+        - "code"
+      AllowedOAuthScopes:
+        - "openid"
+        -
+          Fn::Join:
+            - "/"
+            -
+              -
+                Fn::Sub: "https://${ApiCustomDomainName}/external/answers/mcp/managed"
+              - "answers.metadata.read"
+        -
+          Fn::Join:
+            - "/"
+            -
+              -
+                Fn::Sub: "https://${ApiCustomDomainName}/external/answers/mcp/managed"
+              - "answers.knowledge.retrieve"
+        -
+          Fn::Join:
+            - "/"
+            -
+              -
+                Fn::Sub: "https://${ApiCustomDomainName}/external/answers/mcp/managed"
+              - "answers.knowledge.ask"
+        -
+          Fn::Join:
+            - "/"
+            -
+              -
+                Fn::Sub: "https://${ApiCustomDomainName}/external/answers/mcp/managed"
+              - "answers.tools.read"
+        -
+          Fn::Join:
+            - "/"
+            -
+              -
+                Fn::Sub: "https://${ApiCustomDomainName}/external/answers/mcp/managed"
+              - "answers.tools.invoke"
+      CallbackURLs:
+        -
+          Ref: "ExternalAnswersOAuthCallbackUrl"
+      SupportedIdentityProviders:
+        - "COGNITO"
+      ExplicitAuthFlows:
+        - "ALLOW_REFRESH_TOKEN_AUTH"
+      PreventUserExistenceErrors: "ENABLED"
+      EnableTokenRevocation: true
+      AccessTokenValidity: 10
+      IdTokenValidity: 10
+      RefreshTokenValidity: 12
+      TokenValidityUnits:
+        AccessToken: "minutes"
+        IdToken: "minutes"
+        RefreshToken: "hours"
+    DependsOn:
+      - "ExternalAnswersOAuthResourceServer"
+    Condition: "ExternalAnswersOAuthClientTemplateEnabledCondition"
+  ExternalAnswersOAuthBranding:
+    Type: "AWS::Cognito::ManagedLoginBranding"
+    Properties:
+      UserPoolId:
+        Ref: "AdminCognitoUserPoolId"
+      ClientId:
+        Ref: "ExternalAnswersOAuthClient"
+      UseCognitoProvidedValues: true
+      ReturnMergedResources: false
+    Condition: "ExternalAnswersOAuthBrandingTemplateEnabledCondition"
+  ExternalAnswersOAuthBootstrap:
+    Type: "Custom::OAuthAnswersBootstrap"
+    Properties:
+      ServiceToken:
+        Fn::GetAtt:
+          - "CustomResourceManager"
+          - "Arn"
+      BucketName:
+        Fn::If:
+          - "UseProvidedDocsBucket"
+          -
+            Ref: "DocsBucketName"
+          -
+            Ref: "DocsBucket"
+      ConfigPrefix:
+        Ref: "ConfigPrefix"
+      Environment:
+        Ref: "Environment"
+      Resource:
+        Fn::Sub: "https://${ApiCustomDomainName}/external/answers/mcp"
+      UserPoolId:
+        Ref: "AdminCognitoUserPoolId"
+      ClientId:
+        Ref: "ExternalAnswersOAuthClient"
+    DependsOn:
+      - "ExternalAnswersOAuthBranding"
+    UpdateReplacePolicy: "Retain"
+    DeletionPolicy: "Retain"
+    Condition: "ExternalAnswersOAuthBootstrapTemplateEnabledCondition"
   KnowledgeBasePolicy:
     Type: "AWS::IAM::ManagedPolicy"
     Properties:
