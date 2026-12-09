@@ -20,6 +20,10 @@ Parameters:
     Type: "String"
     Default: ""
     AllowedPattern: "^$|^[a-z0-9]{10}$"
+  TargetStageRestApiId:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^[a-z0-9]{10}$"
   TargetExistingDeploymentId:
     Type: "String"
     Default: ""
@@ -60,6 +64,13 @@ Rules:
                 -
                   Fn::Equals:
                     -
+                      Ref: "TargetStageRestApiId"
+                    - ""
+            -
+              Fn::Not:
+                -
+                  Fn::Equals:
+                    -
                       Ref: "TargetAnswersUserPoolId"
                     - ""
             -
@@ -85,6 +96,20 @@ Conditions:
           -
             Ref: "TargetRestApiId"
           - ""
+  HasStageOnly:
+    Fn::And:
+      -
+        Fn::Equals:
+          -
+            Ref: "TargetRestApiId"
+          - ""
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "TargetStageRestApiId"
+              - ""
   HasAnswersUserPool:
     Fn::Not:
       -
@@ -197,6 +222,22 @@ Resources:
                   - "apigateway:PATCH"
                 Resource:
                   Fn::Sub: "arn:${AWS::Partition}:apigateway:${AWS::Region}::/restapis/${TargetRestApiId}/stages/prod"
+                Condition:
+                  DateLessThan:
+                    aws:CurrentTime:
+                      Ref: "AccessExpiresAt"
+              -
+                Ref: "AWS::NoValue"
+          -
+            Fn::If:
+              - "HasStageOnly"
+              -
+                Effect: "Allow"
+                Action:
+                  - "apigateway:GET"
+                  - "apigateway:PATCH"
+                Resource:
+                  Fn::Sub: "arn:${AWS::Partition}:apigateway:${AWS::Region}::/restapis/${TargetStageRestApiId}/stages/prod"
                 Condition:
                   DateLessThan:
                     aws:CurrentTime:

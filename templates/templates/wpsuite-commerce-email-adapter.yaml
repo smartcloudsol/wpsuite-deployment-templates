@@ -74,7 +74,7 @@ Resources:
           Value:
             Ref: "PrmTagValue"
     UpdateReplacePolicy: "Retain"
-    DeletionPolicy: "Retain"
+    DeletionPolicy: "RetainExceptOnCreate"
     Condition: "ValidSESIdentity"
   TemplateBucketPolicy:
     Type: "AWS::S3::BucketPolicy"
@@ -107,7 +107,7 @@ Resources:
               Bool:
                 aws:SecureTransport: false
     UpdateReplacePolicy: "Retain"
-    DeletionPolicy: "Retain"
+    DeletionPolicy: "RetainExceptOnCreate"
     Condition: "ValidSESIdentity"
   DeliveryTable:
     Type: "AWS::DynamoDB::Table"
@@ -134,12 +134,13 @@ Resources:
           Value:
             Ref: "PrmTagValue"
     UpdateReplacePolicy: "Retain"
-    DeletionPolicy: "Retain"
+    DeletionPolicy: "RetainExceptOnCreate"
     Condition: "ValidSESIdentity"
   LogEncryptionKey:
     Type: "AWS::KMS::Key"
     Properties:
       EnableKeyRotation: true
+      PendingWindowInDays: 7
       KeyPolicy:
         Version: "2012-10-17"
         Statement:
@@ -174,7 +175,7 @@ Resources:
           Value:
             Ref: "PrmTagValue"
     UpdateReplacePolicy: "Retain"
-    DeletionPolicy: "Retain"
+    DeletionPolicy: "RetainExceptOnCreate"
     Condition: "ValidSESIdentity"
   LogGroup:
     Type: "AWS::Logs::LogGroup"
@@ -228,7 +229,9 @@ Resources:
                     - "Arn"
                 Condition:
                   StringLike:
-                    s3:prefix: "overrides/*"
+                    s3:prefix:
+                      - "overrides/*"
+                      - "defaults/v1/*"
               -
                 Effect: "Allow"
                 Action: "s3:GetObject"
@@ -337,7 +340,7 @@ Resources:
             -
               Ref: "ArtifactRootPrefix"
     UpdateReplacePolicy: "Retain"
-    DeletionPolicy: "Retain"
+    DeletionPolicy: "RetainExceptOnCreate"
     Condition: "ValidSESIdentity"
   AdapterAlias:
     Type: "AWS::Lambda::Alias"
@@ -442,7 +445,7 @@ Resources:
         Fn::GetAtt:
           - "SeedFunction"
           - "Arn"
-      Version: "1"
+      Version: "2"
     Condition: "ValidSESIdentity"
 Outputs:
   PrmProductCode:

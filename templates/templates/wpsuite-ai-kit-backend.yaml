@@ -93,7 +93,7 @@ Parameters:
     Description: "Category path rollout. Use ready only after all producers reconcile and Knowledge Base ingestion completes."
   TemplateVersion:
     Type: "String"
-    Default: "v1.1.37"
+    Default: "v1.1.40"
     Description: "Immutable WP Suite deployment template version."
   RuntimeArtifactRevision:
     Type: "String"
@@ -3783,8 +3783,8 @@ Resources:
         -
           ResourcePath: "/~1external~1answers~1public~1mcp"
           HttpMethod: "POST"
-          ThrottlingBurstLimit: 5
-          ThrottlingRateLimit: 2
+          ThrottlingBurstLimit: 10
+          ThrottlingRateLimit: 5
           LoggingLevel: "ERROR"
           DataTraceEnabled: false
           MetricsEnabled: true
@@ -4532,7 +4532,7 @@ Resources:
           -
             Fn::Sub: "https://${RestApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/prod/external/answers/public/mcp"
     UpdateReplacePolicy: "Retain"
-    DeletionPolicy: "Retain"
+    DeletionPolicy: "RetainExceptOnCreate"
     Condition: "TemplateEnabled"
   ExternalAnswersOAuthResourceServer:
     Type: "AWS::Cognito::UserPoolResourceServer"
@@ -4663,7 +4663,7 @@ Resources:
     DependsOn:
       - "ExternalAnswersOAuthBranding"
     UpdateReplacePolicy: "Retain"
-    DeletionPolicy: "Retain"
+    DeletionPolicy: "RetainExceptOnCreate"
     Condition: "ExternalAnswersOAuthBootstrapTemplateEnabledCondition"
   KnowledgeBasePolicy:
     Type: "AWS::IAM::ManagedPolicy"

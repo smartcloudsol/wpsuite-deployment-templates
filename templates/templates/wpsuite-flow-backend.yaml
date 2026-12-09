@@ -45,7 +45,7 @@ Parameters:
     Description: "Create Flow backend resources in this nested stack."
   TemplateVersion:
     Type: "String"
-    Default: "v1.1.37"
+    Default: "v1.1.40"
     Description: "Immutable WP Suite deployment template version."
   ArtifactRootPrefix:
     Type: "String"
@@ -1520,7 +1520,7 @@ Resources:
       StreamSpecification:
         StreamViewType: "NEW_AND_OLD_IMAGES"
     UpdateReplacePolicy: "Retain"
-    DeletionPolicy: "Retain"
+    DeletionPolicy: "RetainExceptOnCreate"
     Condition: "TemplateEnabled"
   SubmissionEventsTable:
     Type: "AWS::DynamoDB::Table"
@@ -1564,7 +1564,7 @@ Resources:
         AttributeName: "expiresAt"
         Enabled: true
     UpdateReplacePolicy: "Retain"
-    DeletionPolicy: "Retain"
+    DeletionPolicy: "RetainExceptOnCreate"
     Condition: "TemplateEnabled"
   TemplatesTable:
     Type: "AWS::DynamoDB::Table"
