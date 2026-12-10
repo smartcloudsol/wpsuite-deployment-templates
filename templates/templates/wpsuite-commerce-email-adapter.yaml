@@ -52,6 +52,169 @@ Conditions:
                     Ref: "SESIdentityArn"
           -
             Ref: "AWS::AccountId"
+  CDKMetadataAvailable:
+    Fn::Or:
+      -
+        Fn::Or:
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "af-south-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-east-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-northeast-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-northeast-2"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-northeast-3"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-south-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-south-2"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-southeast-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-southeast-2"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-southeast-3"
+      -
+        Fn::Or:
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-southeast-4"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ca-central-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ca-west-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "cn-north-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "cn-northwest-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-central-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-central-2"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-north-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-south-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-south-2"
+      -
+        Fn::Or:
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-west-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-west-2"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-west-3"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "il-central-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "me-central-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "me-south-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "sa-east-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "us-east-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "us-east-2"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "us-west-1"
+      -
+        Fn::Equals:
+          -
+            Ref: "AWS::Region"
+          - "us-west-2"
 Resources:
   TemplateBucket:
     Type: "AWS::S3::Bucket"
@@ -447,6 +610,11 @@ Resources:
           - "Arn"
       Version: "2"
     Condition: "ValidSESIdentity"
+  CDKMetadata:
+    Type: "AWS::CDK::Metadata"
+    Properties:
+      Analytics: "v2:deflate64:H4sIAAAAAAAA/yXHMQ7CMAxA0bN0bwwYJA7QGYHKCdzEILfUiRIHhoq7o4jpv4+A5yPsO/oU58PiXjLBdjfySz889EIpiT4bb5RpZePc5lotVWsaogYxidpm5BJr9vztNQaGuezeeAJEOHRzEXG5qsnKMP77A44z4iJ8AAAA"
+    Condition: "CDKMetadataAvailable"
 Outputs:
   PrmProductCode:
     Description: "AWS Marketplace product code used for WP Suite Deployment Access PRM attribution."

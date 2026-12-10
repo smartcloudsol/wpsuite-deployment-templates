@@ -18,7 +18,7 @@ Parameters:
     Description: "Create Static Site Guardian resources in this nested stack."
   TemplateVersion:
     Type: "String"
-    Default: "v1.1.42"
+    Default: "v1.1.43-dev"
     Description: "Immutable WP Suite deployment template version."
   ArtifactRootPrefix:
     Type: "String"
@@ -2428,6 +2428,169 @@ Conditions:
         Condition: "TemplateEnabled"
       -
         Condition: "EnableLogging"
+  CDKMetadataAvailable:
+    Fn::Or:
+      -
+        Fn::Or:
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "af-south-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-east-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-northeast-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-northeast-2"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-northeast-3"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-south-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-south-2"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-southeast-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-southeast-2"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-southeast-3"
+      -
+        Fn::Or:
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-southeast-4"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ca-central-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ca-west-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "cn-north-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "cn-northwest-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-central-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-central-2"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-north-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-south-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-south-2"
+      -
+        Fn::Or:
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-west-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-west-2"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-west-3"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "il-central-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "me-central-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "me-south-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "sa-east-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "us-east-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "us-east-2"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "us-west-1"
+      -
+        Fn::Equals:
+          -
+            Ref: "AWS::Region"
+          - "us-west-2"
 Resources:
   StaticSiteBucket:
     Type: "AWS::S3::Bucket"
@@ -5900,6 +6063,11 @@ Resources:
       DashboardBody:
         Fn::Sub: "{\n  \"widgets\": [\n    {\n      \"type\": \"metric\",\n      \"x\": 0,\n      \"y\": 0,\n      \"width\": 12,\n      \"height\": 6,\n      \"properties\": {\n        \"metrics\": [\n          [\n            \"AWS/Lambda\",\n            \"Invocations\",\n            \"FunctionName\",\n            \"${AppName}-cookie-signing\"\n          ],\n          [\n            \".\",\n            \"Errors\",\n            \".\",\n            \".\"\n          ],\n          [\n            \".\",\n            \"Duration\",\n            \".\",\n            \".\"\n          ]\n        ],\n        \"period\": 300,\n        \"stat\": \"Sum\",\n        \"region\": \"us-east-1\",\n        \"title\": \"Lambda@Edge Function Metrics (us-east-1)\"\n      }\n    },\n    {\n      \"type\": \"metric\",\n      \"x\": 12,\n      \"y\": 0,\n      \"width\": 12,\n      \"height\": 6,\n      \"properties\": {\n        \"metrics\": [\n          [\n            \"AWS/CloudFront\",\n            \"Requests\",\n            \"DistributionId\",\n            \"${CloudFrontDistribution}\"\n          ],\n          [\n            \".\",\n            \"BytesDownloaded\",\n            \".\",\n            \".\"\n          ],\n          [\n            \".\",\n            \"4xxErrorRate\",\n            \".\",\n            \".\"\n          ],\n          [\n            \".\",\n            \"5xxErrorRate\",\n            \".\",\n            \".\"\n          ]\n        ],\n        \"period\": 300,\n        \"stat\": \"Sum\",\n        \"region\": \"${AWS::Region}\",\n        \"title\": \"CloudFront Distribution Metrics\"\n      }\n    },\n    {\n      \"type\": \"log\",\n      \"x\": 0,\n      \"y\": 6,\n      \"width\": 24,\n      \"height\": 6,\n      \"properties\": {\n        \"query\": \"SOURCE '/aws/lambda/us-east-1.${AppName}-cookie-signing'\\n| fields @timestamp, @message\\n| filter @message like /ERROR/\\n| sort @timestamp desc\\n| limit 100\",\n        \"region\": \"us-east-1\",\n        \"title\": \"Lambda@Edge Error Logs\",\n        \"view\": \"table\"\n      }\n    }\n  ]\n}"
     Condition: "MonitoringDashboardTemplateEnabledCondition"
+  CDKMetadata:
+    Type: "AWS::CDK::Metadata"
+    Properties:
+      Analytics: "v2:deflate64:H4sIAAAAAAAA/yWIOw7CMAxAz9K9MWCQOEBnBConMIlB7seJEgcGxN1RYHofBDzuYdvRqzgfZrfIDd5XIz/3w11PlJLoo+mFMq1snFucq6Vqzca6cOMQNYhJ1N/kEmv2/Ok1BoapbJ54AETYdVMRcbmqycow/vkF+XaOf4QAAAA="
+    Condition: "CDKMetadataAvailable"
 Outputs:
   PrmProductCode:
     Description: "AWS Marketplace product code used for WP Suite Deployment Access PRM attribution."

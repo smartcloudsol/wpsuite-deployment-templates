@@ -11,7 +11,7 @@ Parameters:
     Description: "Marketplace-provided bucket region that contains the reviewed WP Suite templates."
   MPS3KeyPrefix:
     Type: "String"
-    Default: "releases/v1.1.42/templates/templates"
+    Default: "releases/v1.1.43-dev/templates/templates"
     Description: "S3 key prefix for the reviewed WP Suite nested CloudFormation templates."
   WpSuiteDeploymentSecretArn:
     Type: "String"
@@ -41,11 +41,11 @@ Parameters:
     Description: "Expected buyer AWS account ID."
   WpSuiteSellerArtifactDeployerRoleArn:
     Type: "String"
-    Default: "arn:aws:iam::637423296378:role/wpsuite-prod-marketplace-artifact-deployer"
+    Default: "arn:aws:iam::637423296378:role/wpsuite-dev-eu-central-1-marketplace-artifact-deployer"
     Description: "WP Suite seller-side IAM role ARN that is allowed to assume the buyer artifact ingress role."
   WpSuiteBackendApiBaseUrl:
     Type: "String"
-    Default: "https://api.wpsuite.io/marketplace"
+    Default: "https://api-dev.wpsuite.io/marketplace"
     Description: "WP Suite Marketplace backend API base URL."
   DeployCognito:
     Type: "String"
@@ -1423,6 +1423,169 @@ Conditions:
                   -
                     Ref: "ExistingResourceNames"
           - ""
+  CDKMetadataAvailable:
+    Fn::Or:
+      -
+        Fn::Or:
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "af-south-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-east-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-northeast-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-northeast-2"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-northeast-3"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-south-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-south-2"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-southeast-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-southeast-2"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-southeast-3"
+      -
+        Fn::Or:
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-southeast-4"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ca-central-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ca-west-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "cn-north-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "cn-northwest-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-central-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-central-2"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-north-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-south-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-south-2"
+      -
+        Fn::Or:
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-west-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-west-2"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-west-3"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "il-central-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "me-central-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "me-south-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "sa-east-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "us-east-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "us-east-2"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "us-west-1"
+      -
+        Fn::Equals:
+          -
+            Ref: "AWS::Region"
+          - "us-west-2"
 Resources:
   DeploymentArtifactBucket:
     Type: "AWS::S3::Bucket"
@@ -1833,7 +1996,7 @@ Resources:
         Ref: "WpSuiteDeploymentNonce"
       ExpectedAwsAccountId:
         Ref: "WpSuiteExpectedAwsAccountId"
-      TemplateVersion: "v1.1.42"
+      TemplateVersion: "v1.1.43-dev"
       RuntimeArtifactRevision: "mcp-admin-v1"
       RequireResolvedAppNames: "true"
       UseAnswersOAuth: "true"
@@ -1854,7 +2017,7 @@ Resources:
           -
             -
               Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-            - "v1.1.42/"
+            - "v1.1.43-dev/"
       StackArtifactPrefix:
         Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
       ArtifactIngressRoleArn:
@@ -2059,7 +2222,7 @@ Resources:
               Fn::GetAtt:
                 - "ArtifactStager"
                 - "TemplateVersion"
-            - "v1.1.42"
+            - "v1.1.43-dev"
         ArtifactBucketName:
           Ref: "DeploymentArtifactBucket"
         ArtifactRootPrefix:
@@ -2075,7 +2238,7 @@ Resources:
                 -
                   -
                     Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-                  - "v1.1.42/"
+                  - "v1.1.43-dev/"
         LogRetentionDays:
           Ref: "LogRetentionDays"
         Enabled:
@@ -2326,7 +2489,7 @@ Resources:
               Fn::GetAtt:
                 - "ArtifactStager"
                 - "TemplateVersion"
-            - "v1.1.42"
+            - "v1.1.43-dev"
         ArtifactBucketName:
           Ref: "DeploymentArtifactBucket"
         ArtifactRootPrefix:
@@ -2342,7 +2505,7 @@ Resources:
                 -
                   -
                     Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-                  - "v1.1.42/"
+                  - "v1.1.43-dev/"
         UserPoolId:
           Fn::If:
             - "HasExistingUserPoolId"
@@ -2515,7 +2678,7 @@ Resources:
               Fn::GetAtt:
                 - "ArtifactStager"
                 - "TemplateVersion"
-            - "v1.1.42"
+            - "v1.1.43-dev"
         ArtifactBucketName:
           Ref: "DeploymentArtifactBucket"
         ArtifactRootPrefix:
@@ -2531,7 +2694,7 @@ Resources:
                 -
                   -
                     Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-                  - "v1.1.42/"
+                  - "v1.1.43-dev/"
         LogRetentionDays:
           Ref: "FlowLogRetentionDays"
         IntegrationEventBusName:
@@ -2851,7 +3014,7 @@ Resources:
               Fn::GetAtt:
                 - "ArtifactStager"
                 - "TemplateVersion"
-            - "v1.1.42"
+            - "v1.1.43-dev"
         ArtifactBucketName:
           Ref: "DeploymentArtifactBucket"
         ArtifactRootPrefix:
@@ -2867,7 +3030,7 @@ Resources:
                 -
                   -
                     Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-                  - "v1.1.42/"
+                  - "v1.1.43-dev/"
         LogRetentionDays:
           Ref: "LogRetentionDays"
         IntegrationEventBusName:
@@ -3306,7 +3469,7 @@ Resources:
               Fn::GetAtt:
                 - "ArtifactStager"
                 - "TemplateVersion"
-            - "v1.1.42"
+            - "v1.1.43-dev"
         ArtifactBucketName:
           Ref: "DeploymentArtifactBucket"
         ArtifactRootPrefix:
@@ -3322,7 +3485,7 @@ Resources:
                 -
                   -
                     Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-                  - "v1.1.42/"
+                  - "v1.1.43-dev/"
         LogRetentionDays:
           Ref: "StaticGuardianLogRetentionDays"
         BackupSelectionTagValue:
@@ -3483,7 +3646,7 @@ Resources:
               Fn::GetAtt:
                 - "ArtifactStager"
                 - "TemplateVersion"
-            - "v1.1.42"
+            - "v1.1.43-dev"
         LogRetentionDays:
           Ref: "LogRetentionDays"
         BackupSelectionTagValue:
@@ -3608,7 +3771,7 @@ Resources:
             Fn::GetAtt:
               - "ArtifactIngressRole"
               - "Arn"
-          templateVersion: "v1.1.42"
+          templateVersion: "v1.1.43-dev"
           deploymentControlProtocolVersion: "2"
         cognito:
           deployed:
@@ -3962,6 +4125,11 @@ Resources:
       Roles:
         -
           Ref: "ArtifactIngressRole"
+  CDKMetadata:
+    Type: "AWS::CDK::Metadata"
+    Properties:
+      Analytics: "v2:deflate64:H4sIAAAAAAAA/y1P0WrDMAz8lr473uYW9r7A9rKxkn3AUB0lqLGlYNktJeTfR5w96aQ77k7OutejfT7AXRvfT02gi11+MvjJtAN/wTwTjxv8LnkueUNnSBAxY9qWVrinTMIG7vq76NEu7cBvxU9YxTs6SyD/WA1BrHwnAXd/hhH7na7e/8IA8dJD1b4X9jVgozFFUiXh1QQZ1bYDf8r4kaTMBm/IuZ66EnCt7YpmiR2qlORrYn1tNSw92qs+3dzJOmdfDlclalLhTBFtt88/SY/g5xwBAAA="
+    Condition: "CDKMetadataAvailable"
 Outputs:
   PrmProductCode:
     Description: "AWS Marketplace product code used for WP Suite Deployment Access PRM attribution."
