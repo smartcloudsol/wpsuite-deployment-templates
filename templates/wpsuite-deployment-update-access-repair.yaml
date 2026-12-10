@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: "WP Suite deployment update access repair (v1.1.40)"
+Description: "WP Suite deployment update access repair (v1.1.40-dev)"
 Parameters:
   TargetStackArn:
     Type: "String"
@@ -88,10 +88,10 @@ Resources:
         Ref: "TargetIngressRoleArn"
       SellerDeployerRoleArn:
         Ref: "SellerDeployerRoleArn"
-      PolicyRevision: "v1.1.40"
+      PolicyRevision: "v1.1.40-dev"
 Outputs:
   RepairedStack:
     Value:
       Ref: "TargetStackArn"
   PolicyRevision:
-    Value: "v1.1.40"
+    Value: "v1.1.40-dev"

@@ -278,6 +278,7 @@ Resources:
                   - "cognito-idp:DescribeManagedLoginBranding"
                   - "cognito-idp:UpdateManagedLoginBranding"
                   - "cognito-idp:DeleteManagedLoginBranding"
+                  - "cognito-idp:ListUserPoolClientSecrets"
                 Resource:
                   Fn::Sub: "arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/${TargetAnswersUserPoolId}"
                 Condition:
@@ -296,6 +297,7 @@ Resources:
                   - "cognito-idp:DescribeCIMDPolicy"
                   - "cognito-idp:UpdateCIMDPolicy"
                   - "cognito-idp:DeleteCIMDPolicy"
+                  - "cognito-idp:ListCIMDPolicies"
                 Resource:
                   Fn::Sub: "arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/${TargetRelayCimdUserPoolId}"
                 Condition:
