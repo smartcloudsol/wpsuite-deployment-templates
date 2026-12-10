@@ -93,7 +93,7 @@ Parameters:
     Description: "Category path rollout. Use ready only after all producers reconcile and Knowledge Base ingestion completes."
   TemplateVersion:
     Type: "String"
-    Default: "v1.1.42"
+    Default: "v1.1.43"
     Description: "Immutable WP Suite deployment template version."
   RuntimeArtifactRevision:
     Type: "String"
@@ -1879,6 +1879,169 @@ Conditions:
         Condition: "TemplateEnabled"
       -
         Condition: "WAFEnabled"
+  CDKMetadataAvailable:
+    Fn::Or:
+      -
+        Fn::Or:
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "af-south-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-east-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-northeast-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-northeast-2"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-northeast-3"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-south-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-south-2"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-southeast-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-southeast-2"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-southeast-3"
+      -
+        Fn::Or:
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ap-southeast-4"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ca-central-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "ca-west-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "cn-north-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "cn-northwest-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-central-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-central-2"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-north-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-south-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-south-2"
+      -
+        Fn::Or:
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-west-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-west-2"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "eu-west-3"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "il-central-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "me-central-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "me-south-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "sa-east-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "us-east-1"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "us-east-2"
+          -
+            Fn::Equals:
+              -
+                Ref: "AWS::Region"
+              - "us-west-1"
+      -
+        Fn::Equals:
+          -
+            Ref: "AWS::Region"
+          - "us-west-2"
 Resources:
   AiHandlerFunctionLogGroup:
     Type: "AWS::Logs::LogGroup"
@@ -10218,6 +10381,11 @@ Resources:
     DependsOn:
       - "ApiBasePathMapping"
     Condition: "DnsRecordAAAATemplateEnabledCondition"
+  CDKMetadata:
+    Type: "AWS::CDK::Metadata"
+    Properties:
+      Analytics: "v2:deflate64:H4sIAAAAAAAA/yWIOw7CMAxAz9K9MWCQOEBnBConMIlB7seJEgcGxN1RYHofBDzuYdvRqzgfZrfIDd5XIz/3w11PlJLoo+mFMq1snFucq6Vqzca6cOMQNYhJ1N/kEmv2/Ok1BoapbJ54AETYdVMRcbmqycow/vkF+XaOf4QAAAA="
+    Condition: "CDKMetadataAvailable"
 Outputs:
   PrmProductCode:
     Description: "AWS Marketplace product code used for WP Suite Deployment Access PRM attribution."
