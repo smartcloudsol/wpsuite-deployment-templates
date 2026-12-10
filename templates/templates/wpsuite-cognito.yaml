@@ -15,7 +15,7 @@ Parameters:
     Description: "Create Cognito resources in this nested stack. When false, only existing identity outputs are exposed."
   TemplateVersion:
     Type: "String"
-    Default: "v1.1.40"
+    Default: "v1.1.42"
     Description: "Immutable WP Suite deployment template version."
   ArtifactRootPrefix:
     Type: "String"
@@ -609,10 +609,49 @@ Conditions:
                   -
                     Ref: "AgentComposerMcpOAuthConfig"
           - "true"
+  CondExistingPoolRelay:
+    Fn::And:
+      -
+        Fn::Not:
+          -
+            Condition: "TemplateEnabled"
+      -
+        Condition: "CondUseExistingUserPool"
+      -
+        Fn::Equals:
+          -
+            Fn::Select:
+              - 0
+              -
+                Fn::Split:
+                  - "|"
+                  -
+                    Ref: "AgentComposerMcpOAuthConfig"
+          - "false"
+      -
+        Fn::Equals:
+          -
+            Fn::Select:
+              - 4
+              -
+                Fn::Split:
+                  - "|"
+                  -
+                    Fn::Join:
+                      - "|"
+                      -
+                        -
+                          Ref: "AgentComposerMcpOAuthConfig"
+                        - "|||"
+          - "cimd"
   CondCreateAgentComposerRelayOAuth:
     Fn::And:
       -
-        Condition: "TemplateEnabled"
+        Fn::Or:
+          -
+            Condition: "TemplateEnabled"
+          -
+            Condition: "CondExistingPoolRelay"
       -
         Condition: "CondHasUserPool"
       -
@@ -768,6 +807,28 @@ Conditions:
         Condition: "CondCreateAgentComposerRelayOAuth"
       -
         Condition: "CondCreateDomain"
+      -
+        Fn::Equals:
+          -
+            Fn::Select:
+              - 3
+              -
+                Fn::Split:
+                  - "|"
+                  -
+                    Fn::Join:
+                      - "|"
+                      -
+                        -
+                          Ref: "AgentComposerMcpOAuthConfig"
+                        - "none"
+          - "cognito-default"
+  CondCreateExistingPoolRelayBranding:
+    Fn::And:
+      -
+        Condition: "CondCreateAgentComposerRelayOAuth"
+      -
+        Condition: "CondExistingPoolRelay"
       -
         Fn::Equals:
           -
@@ -1360,24 +1421,6 @@ Conditions:
         Condition: "TemplateEnabled"
       -
         Condition: "CondCreateAgentComposerMcpOAuth"
-  AgentComposerRelayResourceServerTemplateEnabledCondition:
-    Fn::And:
-      -
-        Condition: "TemplateEnabled"
-      -
-        Condition: "CondCreateAgentComposerRelayOAuth"
-  AgentComposerRelayOAuthClientTemplateEnabledCondition:
-    Fn::And:
-      -
-        Condition: "TemplateEnabled"
-      -
-        Condition: "CondCreateAgentComposerRelayOAuth"
-  AgentComposerRelayCimdPolicyTemplateEnabledCondition:
-    Fn::And:
-      -
-        Condition: "TemplateEnabled"
-      -
-        Condition: "CondConfigureRelayCimdList"
   UserPoolDomainTemplateEnabledCondition:
     Fn::And:
       -
@@ -2879,7 +2922,7 @@ Resources:
         -
           ScopeName: "site.build"
           ScopeDescription: "Request Site Build operations under the site's Composer policy."
-    Condition: "AgentComposerRelayResourceServerTemplateEnabledCondition"
+    Condition: "CondCreateAgentComposerRelayOAuth"
   AgentComposerRelayOAuthClient:
     Type: "AWS::Cognito::UserPoolClient"
     Properties:
@@ -3077,7 +3120,7 @@ Resources:
         Feature: "DISABLED"
     DependsOn:
       - "AgentComposerRelayResourceServer"
-    Condition: "AgentComposerRelayOAuthClientTemplateEnabledCondition"
+    Condition: "CondCreateAgentComposerRelayOAuth"
   AgentComposerRelayCimdPolicy:
     Type: "AWS::Cognito::CIMDPolicy"
     Properties:
@@ -3112,7 +3155,7 @@ Resources:
         config:
           ignore_checks:
             - "E3006"
-    Condition: "AgentComposerRelayCimdPolicyTemplateEnabledCondition"
+    Condition: "CondConfigureRelayCimdList"
   UserPoolDomain:
     Type: "AWS::Cognito::UserPoolDomain"
     Properties:
@@ -3169,6 +3212,21 @@ Resources:
     DependsOn:
       - "UserPoolDomain"
     Condition: "AgentComposerRelayManagedLoginBrandingTemplateEnabledCondition"
+  ExistingPoolRelayManagedLoginBranding:
+    Type: "AWS::Cognito::ManagedLoginBranding"
+    Properties:
+      UserPoolId:
+        Fn::If:
+          - "CondCreateUserPool"
+          -
+            Ref: "UserPool"
+          -
+            Ref: "ExistingUserPoolId"
+      ClientId:
+        Ref: "AgentComposerRelayOAuthClient"
+      UseCognitoProvidedValues: true
+      ReturnMergedResources: false
+    Condition: "CondCreateExistingPoolRelayBranding"
   IdentityPool:
     Type: "AWS::Cognito::IdentityPool"
     Properties:
