@@ -23,7 +23,7 @@ Parameters:
     Description: "Published template region."
   MPS3KeyPrefix:
     Type: "String"
-    Default: "releases/v1.1.43/templates/templates"
+    Default: "releases/v1.1.44/templates/templates"
     Description: "Published nested template prefix."
   ArtifactBucketName:
     Type: "String"
@@ -435,6 +435,11 @@ Resources:
     Type: "AWS::CloudFormation::Stack"
     Properties:
       Parameters:
+        Enabled:
+          Fn::If:
+            - "BuiltinEmailEnabled"
+            - "true"
+            - "false"
         ArtifactBucketName:
           Ref: "ArtifactBucketName"
         ArtifactRootPrefix:
@@ -463,7 +468,6 @@ Resources:
             Prefix:
               Ref: "MPS3KeyPrefix"
             TemplatePath: "wpsuite-commerce-email-adapter.yaml"
-    Condition: "BuiltinEmailEnabled"
   WrappedNestedStack:
     Type: "AWS::CloudFormation::Stack"
     Properties:

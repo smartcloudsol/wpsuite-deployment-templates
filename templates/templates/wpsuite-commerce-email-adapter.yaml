@@ -11,23 +11,78 @@ Parameters:
   ArtifactRootPrefix:
     Type: "String"
     Description: "Reviewed artifact prefix."
+  Enabled:
+    Type: "String"
+    Default: "true"
+    AllowedValues:
+      - "true"
+      - "false"
+    Description: "Provision the built-in SES adapter and its storage."
   SiteOrigin:
     Type: "String"
-    AllowedPattern: "^https://[A-Za-z0-9.-]+(:[0-9]+)?$"
+    Default: ""
+    AllowedPattern: "^(?:https://[A-Za-z0-9.-]+(:[0-9]+)?)?$"
   SenderAddress:
     Type: "String"
-    AllowedPattern: "^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"
+    Default: ""
+    AllowedPattern: "^(?:[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,})?$"
   SESIdentityArn:
     Type: "String"
-    AllowedPattern: "^arn:[a-z0-9-]+:ses:[a-z0-9-]+:[0-9]{12}:identity/[A-Za-z0-9@._+-]+$"
+    Default: ""
+    AllowedPattern: "^(?:arn:[a-z0-9-]+:ses:[a-z0-9-]+:[0-9]{12}:identity/[A-Za-z0-9@._+-]+)?$"
     Description: "Verified SES identity ARN in this account. The adapter uses the region in the ARN."
 Mappings:
   WpSuiteMarketplace:
     DeploymentAccess:
       ProductCode: "5d8wq5hg1d54kb933ntenntiu"
+Rules:
+  RequiredEmailSettings:
+    RuleCondition:
+      Fn::Equals:
+        -
+          Ref: "Enabled"
+        - "true"
+    Assertions:
+      -
+        Assert:
+          Fn::And:
+            -
+              Fn::Not:
+                -
+                  Fn::Equals:
+                    -
+                      Ref: "SiteOrigin"
+                    - ""
+            -
+              Fn::Not:
+                -
+                  Fn::Equals:
+                    -
+                      Ref: "SenderAddress"
+                    - ""
+            -
+              Fn::Not:
+                -
+                  Fn::Equals:
+                    -
+                      Ref: "SESIdentityArn"
+                    - ""
+        AssertDescription: "Provide the HTTPS site origin, sender address and SES identity ARN when enabling the email adapter."
 Conditions:
   ValidSESIdentity:
     Fn::And:
+      -
+        Fn::Equals:
+          -
+            Ref: "Enabled"
+          - "true"
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "SESIdentityArn"
+              - ""
       -
         Fn::Equals:
           -
@@ -37,7 +92,12 @@ Conditions:
                 Fn::Split:
                   - ":"
                   -
-                    Ref: "SESIdentityArn"
+                    Fn::Join:
+                      - ""
+                      -
+                        -
+                          Ref: "SESIdentityArn"
+                        - ":::::"
           -
             Ref: "AWS::Partition"
       -
@@ -49,9 +109,19 @@ Conditions:
                 Fn::Split:
                   - ":"
                   -
-                    Ref: "SESIdentityArn"
+                    Fn::Join:
+                      - ""
+                      -
+                        -
+                          Ref: "SESIdentityArn"
+                        - ":::::"
           -
             Ref: "AWS::AccountId"
+  EmailEnabled:
+    Fn::Equals:
+      -
+        Ref: "Enabled"
+      - "true"
   CDKMetadataAvailable:
     Fn::Or:
       -
@@ -645,6 +715,10 @@ Outputs:
     Description: "Provide a verified SES identity in the deployment account and AWS partition."
     Value:
       Fn::If:
-        - "ValidSESIdentity"
-        - "VALID"
-        - "INVALID_ACCOUNT_OR_REGION"
+        - "EmailEnabled"
+        -
+          Fn::If:
+            - "ValidSESIdentity"
+            - "VALID"
+            - "INVALID_ACCOUNT_OR_REGION"
+        - "DISABLED"
