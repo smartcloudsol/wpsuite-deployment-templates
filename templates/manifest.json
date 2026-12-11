@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-10T15:15:18Z",
-  "templateVersion": "v1.1.43-dev",
+  "generatedAt": "2026-12-11T09:10:55Z",
+  "templateVersion": "v1.1.44-dev",
   "sourceProject": "@wpsuite/deployment-orchestration",
   "sourceGeneratedDirectory": "generated/commerce-candidate/templates",
   "templates": [
