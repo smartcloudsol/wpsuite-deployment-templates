@@ -218,6 +218,37 @@ Parameters:
     Type: "String"
     Default: ""
     Description: "Forwarded WP Suite nested stack parameter WpsuiteApiBaseUrl."
+  UseNamedRefreshGroup:
+    Type: "String"
+    Default: "false"
+    AllowedValues:
+      - "true"
+      - "false"
+    Description: "Forwarded WP Suite nested stack parameter UseNamedRefreshGroup."
+  DeploymentSigningAlias:
+    Type: "String"
+    Default: ""
+    Description: "Forwarded WP Suite nested stack parameter DeploymentSigningAlias."
+  SigningKeyPlacement:
+    Type: "String"
+    Default: "legacy"
+    Description: "Forwarded WP Suite nested stack parameter SigningKeyPlacement."
+  SigningOwnerStack:
+    Type: "String"
+    Default: ""
+    Description: "Forwarded WP Suite nested stack parameter SigningOwnerStack."
+  SigningTemplateUrl:
+    Type: "String"
+    Default: ""
+    Description: "Forwarded WP Suite nested stack parameter SigningTemplateUrl."
+  PolicyTemplateUrl:
+    Type: "String"
+    Default: ""
+    Description: "Forwarded WP Suite nested stack parameter PolicyTemplateUrl."
+  PolicyProvider:
+    Type: "String"
+    Default: ""
+    Description: "Forwarded WP Suite nested stack parameter PolicyProvider."
   LicenseRefreshScheduleExpression:
     Type: "String"
     Default: ""
@@ -250,169 +281,6 @@ Conditions:
       -
         Ref: "UseResolvedAppName"
       - "true"
-  CDKMetadataAvailable:
-    Fn::Or:
-      -
-        Fn::Or:
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "af-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-east-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-northeast-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-northeast-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-northeast-3"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-south-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-3"
-      -
-        Fn::Or:
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-4"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ca-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ca-west-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "cn-north-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "cn-northwest-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-central-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-north-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-south-2"
-      -
-        Fn::Or:
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-west-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-west-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-west-3"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "il-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "me-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "me-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "sa-east-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "us-east-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "us-east-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "us-west-1"
-      -
-        Fn::Equals:
-          -
-            Ref: "AWS::Region"
-          - "us-west-2"
 Resources:
   WrappedNestedStack:
     Type: "AWS::CloudFormation::Stack"
@@ -429,6 +297,12 @@ Resources:
                     Ref: "WpSuiteDeploymentSecretArn"
             -
               Ref: "PrmTagValue"
+        MPS3BucketName:
+          Ref: "MPS3BucketName"
+        MPS3BucketRegion:
+          Ref: "MPS3BucketRegion"
+        MPS3KeyPrefix:
+          Ref: "MPS3KeyPrefix"
         TemplateVersion:
           Ref: "TemplateVersion"
         ArtifactBucketName:
@@ -829,6 +703,20 @@ Resources:
                     Ref: "WpSuiteDeploymentSecretArn"
             -
               Ref: "WpsuiteApiBaseUrl"
+        UseNamedRefreshGroup:
+          Ref: "UseNamedRefreshGroup"
+        DeploymentSigningAlias:
+          Ref: "DeploymentSigningAlias"
+        SigningKeyPlacement:
+          Ref: "SigningKeyPlacement"
+        SigningOwnerStack:
+          Ref: "SigningOwnerStack"
+        SigningTemplateUrl:
+          Ref: "SigningTemplateUrl"
+        PolicyTemplateUrl:
+          Ref: "PolicyTemplateUrl"
+        PolicyProvider:
+          Ref: "PolicyProvider"
         LicenseRefreshScheduleExpression:
           Fn::If:
             - "CondUseMarketplaceSecret"
@@ -856,11 +744,6 @@ Resources:
             Prefix:
               Ref: "MPS3KeyPrefix"
             TemplatePath: "wpsuite-static-site-guardian.yaml"
-  CDKMetadata:
-    Type: "AWS::CDK::Metadata"
-    Properties:
-      Analytics: "v2:deflate64:H4sIAAAAAAAA/yWLQQ6CMBAA38KdrrqS8ADORqMvWGkxC7Jt2i0cCH83ldPMHAYB2yucK1qT6e1kvvyG7aXUT3U3yI1CYPkUfVCk2amLJe5ZQ9ZinRfLyl5K/L+9Fm8djOm0YAOIcKnGxGxiFuXZwfPgDzLMXlJ5AAAA"
-    Condition: "CDKMetadataAvailable"
 Outputs:
   PrmProductCode:
     Description: "AWS Marketplace product code used for WP Suite Deployment Access PRM attribution."
@@ -905,3 +788,9 @@ Outputs:
       Fn::GetAtt:
         - "WrappedNestedStack"
         - "Outputs.PublicKeyParameterName"
+  OwnedSigningKeyArn:
+    Description: "Forwarded OwnedSigningKeyArn output from wpsuite-static-site-guardian.yaml."
+    Value:
+      Fn::GetAtt:
+        - "WrappedNestedStack"
+        - "Outputs.OwnedSigningKeyArn"

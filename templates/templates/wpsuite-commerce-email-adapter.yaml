@@ -11,23 +11,78 @@ Parameters:
   ArtifactRootPrefix:
     Type: "String"
     Description: "Reviewed artifact prefix."
+  Enabled:
+    Type: "String"
+    Default: "true"
+    AllowedValues:
+      - "true"
+      - "false"
+    Description: "Provision the built-in SES adapter and its storage."
   SiteOrigin:
     Type: "String"
-    AllowedPattern: "^https://[A-Za-z0-9.-]+(:[0-9]+)?$"
+    Default: ""
+    AllowedPattern: "^(?:https://[A-Za-z0-9.-]+(:[0-9]+)?)?$"
   SenderAddress:
     Type: "String"
-    AllowedPattern: "^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"
+    Default: ""
+    AllowedPattern: "^(?:[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,})?$"
   SESIdentityArn:
     Type: "String"
-    AllowedPattern: "^arn:[a-z0-9-]+:ses:[a-z0-9-]+:[0-9]{12}:identity/[A-Za-z0-9@._+-]+$"
+    Default: ""
+    AllowedPattern: "^(?:arn:[a-z0-9-]+:ses:[a-z0-9-]+:[0-9]{12}:identity/[A-Za-z0-9@._+-]+)?$"
     Description: "Verified SES identity ARN in this account. The adapter uses the region in the ARN."
 Mappings:
   WpSuiteMarketplace:
     DeploymentAccess:
       ProductCode: "5d8wq5hg1d54kb933ntenntiu"
+Rules:
+  RequiredEmailSettings:
+    RuleCondition:
+      Fn::Equals:
+        -
+          Ref: "Enabled"
+        - "true"
+    Assertions:
+      -
+        Assert:
+          Fn::And:
+            -
+              Fn::Not:
+                -
+                  Fn::Equals:
+                    -
+                      Ref: "SiteOrigin"
+                    - ""
+            -
+              Fn::Not:
+                -
+                  Fn::Equals:
+                    -
+                      Ref: "SenderAddress"
+                    - ""
+            -
+              Fn::Not:
+                -
+                  Fn::Equals:
+                    -
+                      Ref: "SESIdentityArn"
+                    - ""
+        AssertDescription: "Provide the HTTPS site origin, sender address and SES identity ARN when enabling the email adapter."
 Conditions:
   ValidSESIdentity:
     Fn::And:
+      -
+        Fn::Equals:
+          -
+            Ref: "Enabled"
+          - "true"
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "SESIdentityArn"
+              - ""
       -
         Fn::Equals:
           -
@@ -37,7 +92,12 @@ Conditions:
                 Fn::Split:
                   - ":"
                   -
-                    Ref: "SESIdentityArn"
+                    Fn::Join:
+                      - ""
+                      -
+                        -
+                          Ref: "SESIdentityArn"
+                        - ":::::"
           -
             Ref: "AWS::Partition"
       -
@@ -49,172 +109,19 @@ Conditions:
                 Fn::Split:
                   - ":"
                   -
-                    Ref: "SESIdentityArn"
+                    Fn::Join:
+                      - ""
+                      -
+                        -
+                          Ref: "SESIdentityArn"
+                        - ":::::"
           -
             Ref: "AWS::AccountId"
-  CDKMetadataAvailable:
-    Fn::Or:
+  EmailEnabled:
+    Fn::Equals:
       -
-        Fn::Or:
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "af-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-east-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-northeast-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-northeast-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-northeast-3"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-south-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-3"
-      -
-        Fn::Or:
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-4"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ca-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ca-west-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "cn-north-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "cn-northwest-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-central-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-north-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-south-2"
-      -
-        Fn::Or:
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-west-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-west-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-west-3"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "il-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "me-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "me-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "sa-east-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "us-east-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "us-east-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "us-west-1"
-      -
-        Fn::Equals:
-          -
-            Ref: "AWS::Region"
-          - "us-west-2"
+        Ref: "Enabled"
+      - "true"
 Resources:
   TemplateBucket:
     Type: "AWS::S3::Bucket"
@@ -610,11 +517,6 @@ Resources:
           - "Arn"
       Version: "2"
     Condition: "ValidSESIdentity"
-  CDKMetadata:
-    Type: "AWS::CDK::Metadata"
-    Properties:
-      Analytics: "v2:deflate64:H4sIAAAAAAAA/yXHMQ7CMAxA0bN0bwwYJA7QGYHKCdzEILfUiRIHhoq7o4jpv4+A5yPsO/oU58PiXjLBdjfySz889EIpiT4bb5RpZePc5lotVWsaogYxidpm5BJr9vztNQaGuezeeAJEOHRzEXG5qsnKMP77A44z4iJ8AAAA"
-    Condition: "CDKMetadataAvailable"
 Outputs:
   PrmProductCode:
     Description: "AWS Marketplace product code used for WP Suite Deployment Access PRM attribution."
@@ -645,6 +547,10 @@ Outputs:
     Description: "Provide a verified SES identity in the deployment account and AWS partition."
     Value:
       Fn::If:
-        - "ValidSESIdentity"
-        - "VALID"
-        - "INVALID_ACCOUNT_OR_REGION"
+        - "EmailEnabled"
+        -
+          Fn::If:
+            - "ValidSESIdentity"
+            - "VALID"
+            - "INVALID_ACCOUNT_OR_REGION"
+        - "DISABLED"

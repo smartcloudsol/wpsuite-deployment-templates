@@ -1,0 +1,121 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "CloudFront policies for one enabled WP Suite Guardian."
+Parameters:
+  AppName:
+    Type: "String"
+    Default: "wpsuite-site-guardian"
+    Description: "Short application name used for generated resource names and SSM parameter paths."
+  PublicCacheMode:
+    Type: "String"
+    Default: "fixed-7d"
+    AllowedValues:
+      - "fixed-1d"
+      - "fixed-7d"
+      - "fixed-30d"
+      - "managed-optimized"
+    Description: "CloudFront edge cache mode for the public default cache behavior."
+  PolicyState:
+    Type: "String"
+    Default: "active"
+    AllowedValues:
+      - "active"
+      - "retired"
+Conditions:
+  UseManagedPublicCachePolicy:
+    Fn::Equals:
+      -
+        Ref: "PublicCacheMode"
+      - "managed-optimized"
+  UseOneDayPublicCache:
+    Fn::Equals:
+      -
+        Ref: "PublicCacheMode"
+      - "fixed-1d"
+  UseThirtyDayPublicCache:
+    Fn::Equals:
+      -
+        Ref: "PublicCacheMode"
+      - "fixed-30d"
+  UseFixedPublicCachePolicy:
+    Fn::Not:
+      -
+        Condition: "UseManagedPublicCachePolicy"
+  Active:
+    Fn::Equals:
+      -
+        Ref: "PolicyState"
+      - "active"
+  Fixed:
+    Fn::And:
+      -
+        Condition: "Active"
+      -
+        Condition: "UseFixedPublicCachePolicy"
+Resources:
+  PublicSiteCachePolicy:
+    Type: "AWS::CloudFront::CachePolicy"
+    Properties:
+      CachePolicyConfig:
+        Name:
+          Fn::Sub: "${AppName}-public-site-cache"
+        Comment: "Fixed edge TTL for the public Static Guardian default behavior"
+        MinTTL:
+          Fn::If:
+            - "UseOneDayPublicCache"
+            - 86400
+            -
+              Fn::If:
+                - "UseThirtyDayPublicCache"
+                - 2592000
+                - 604800
+        DefaultTTL:
+          Fn::If:
+            - "UseOneDayPublicCache"
+            - 86400
+            -
+              Fn::If:
+                - "UseThirtyDayPublicCache"
+                - 2592000
+                - 604800
+        MaxTTL:
+          Fn::If:
+            - "UseOneDayPublicCache"
+            - 86400
+            -
+              Fn::If:
+                - "UseThirtyDayPublicCache"
+                - 2592000
+                - 604800
+        ParametersInCacheKeyAndForwardedToOrigin:
+          CookiesConfig:
+            CookieBehavior: "none"
+          EnableAcceptEncodingBrotli: true
+          EnableAcceptEncodingGzip: true
+          HeadersConfig:
+            HeaderBehavior: "none"
+          QueryStringsConfig:
+            QueryStringBehavior: "none"
+    Condition: "Fixed"
+  WpsuiteAssetResponseHeadersPolicy:
+    Type: "AWS::CloudFront::ResponseHeadersPolicy"
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name:
+          Fn::Sub: "${AppName}-wpsuite-assets"
+        Comment: "Seven day browser cache for WP Suite license and configuration assets"
+        CustomHeadersConfig:
+          Items:
+            -
+              Header: "Cache-Control"
+              Value: "public, max-age=604800, must-revalidate"
+              Override: true
+    Condition: "Active"
+Outputs:
+  PublicSiteCachePolicy:
+    Condition: "Fixed"
+    Value:
+      Ref: "PublicSiteCachePolicy"
+  WpsuiteAssetResponseHeadersPolicy:
+    Condition: "Active"
+    Value:
+      Ref: "WpsuiteAssetResponseHeadersPolicy"

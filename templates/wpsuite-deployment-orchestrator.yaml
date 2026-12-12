@@ -11,7 +11,7 @@ Parameters:
     Description: "Marketplace-provided bucket region that contains the reviewed WP Suite templates."
   MPS3KeyPrefix:
     Type: "String"
-    Default: "releases/v1.1.43/templates/templates"
+    Default: "releases/v1.1.47/templates/templates"
     Description: "S3 key prefix for the reviewed WP Suite nested CloudFormation templates."
   WpSuiteDeploymentSecretArn:
     Type: "String"
@@ -110,169 +110,6 @@ Conditions:
                       -
                         Ref: "AWS::Region"
                       - "sa-east-1"
-  CDKMetadataAvailable:
-    Fn::Or:
-      -
-        Fn::Or:
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "af-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-east-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-northeast-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-northeast-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-northeast-3"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-south-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-3"
-      -
-        Fn::Or:
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-4"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ca-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ca-west-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "cn-north-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "cn-northwest-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-central-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-north-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-south-2"
-      -
-        Fn::Or:
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-west-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-west-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-west-3"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "il-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "me-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "me-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "sa-east-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "us-east-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "us-east-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "us-west-1"
-      -
-        Fn::Equals:
-          -
-            Ref: "AWS::Region"
-          - "us-west-2"
 Resources:
   MarketplaceConfigurationSecret:
     Type: "AWS::SecretsManager::Secret"
@@ -495,7 +332,9 @@ Resources:
             Action:
               - "cloudformation:DescribeChangeSet"
               - "cloudformation:DescribeStacks"
+              - "cloudformation:DescribeStackEvents"
               - "cloudformation:DescribeStackResources"
+              - "cloudformation:ListStackResources"
               - "cloudformation:GetStackPolicy"
               - "cloudformation:GetTemplate"
             Resource:
@@ -560,6 +399,11 @@ Resources:
             Condition:
               StringNotEquals:
                 s3:if-none-match: "*"
+          -
+            Effect: "Allow"
+            Action: "cloudformation:ListStackResources"
+            Resource:
+              Ref: "AWS::StackId"
       Roles:
         -
           Ref: "ArtifactIngressRole"
@@ -693,7 +537,7 @@ Resources:
       DeploymentId: ""
       DeploymentNonce: ""
       ExpectedAwsAccountId: ""
-      TemplateVersion: "v1.1.43"
+      TemplateVersion: "v1.1.47"
       RuntimeArtifactRevision: "mcp-admin-v1"
       RequireResolvedAppNames: "true"
       UseAnswersOAuth: "true"
@@ -714,7 +558,7 @@ Resources:
           -
             -
               Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-            - "v1.1.43/"
+            - "v1.1.47/"
       StackArtifactPrefix:
         Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
       ArtifactIngressRoleArn:
@@ -1580,6 +1424,45 @@ Resources:
             - "ArtifactStager"
             - "ArtifactRootPrefix"
         LogRetentionDays: "14"
+        PolicyTemplateUrl:
+          Fn::Sub:
+            - "https://${Bucket}.s3.${Region}.${AWS::URLSuffix}/${Prefix}/${TemplatePath}"
+            -
+              Bucket:
+                Ref: "MPS3BucketName"
+              Region:
+                Ref: "MPS3BucketRegion"
+              Prefix:
+                Ref: "MPS3KeyPrefix"
+              TemplatePath: "wpsuite-guardian-policies.yaml"
+        PolicyProvider: ""
+        SigningKeyPlacement: "auto"
+        SigningOwnerStack:
+          Ref: "AWS::StackId"
+        SigningTemplateUrl:
+          Fn::Sub:
+            - "https://${Bucket}.s3.${Region}.${AWS::URLSuffix}/${Prefix}/${TemplatePath}"
+            -
+              Bucket:
+                Ref: "MPS3BucketName"
+              Region:
+                Ref: "MPS3BucketRegion"
+              Prefix:
+                Ref: "MPS3KeyPrefix"
+              TemplatePath: "wpsuite-guardian-signing-key.yaml"
+        DeploymentSigningAlias:
+          Fn::Join:
+            - ""
+            -
+              - "alias/wpsuite-guardian-"
+              -
+                Fn::Select:
+                  - 2
+                  -
+                    Fn::Split:
+                      - "/"
+                      -
+                        Ref: "AWS::StackId"
         BackupSelectionTagValue:
           Fn::Sub: "${AWS::StackName}"
         Enabled: "false"
@@ -1588,6 +1471,7 @@ Resources:
           Fn::GetAtt:
             - "ArtifactStager"
             - "StaticGuardianAppName"
+        UseNamedRefreshGroup: "true"
         AppName:
           Fn::Sub: "${AWS::StackName}"
         Environment: "prod"
@@ -1763,7 +1647,7 @@ Resources:
             Fn::GetAtt:
               - "ArtifactIngressRole"
               - "Arn"
-          templateVersion: "v1.1.43"
+          templateVersion: "v1.1.47"
           deploymentControlProtocolVersion: "2"
         cognito:
           deployed: "false"
@@ -2055,11 +1939,6 @@ Resources:
       Roles:
         -
           Ref: "ArtifactIngressRole"
-  CDKMetadata:
-    Type: "AWS::CDK::Metadata"
-    Properties:
-      Analytics: "v2:deflate64:H4sIAAAAAAAA/z2PwU7EMAxEv2XvaYAsEncqwQXEqvsByJu6lbeJXcXJrlDVf0dNESePZsZ+srPu5WgfD3DXxvdTE+hil3MGP5l24E+YZ+Jxk18lzyVv6gQJImZMBu76vSj6hFkjMIyYbDvwuTpGj3ZpB34tfsK6uKuTBPI/qyGINe8k4M7aDvR7XDl/xQDx0kPtvhX2mYRrjCmSKgmvJsioG/lDxvckZTZ4Q87V6krAdeu3RbPEDlVK8pX4/2Yr3FOul1h6tFd9uLln65x9OlyVqEmFM0W03T5/AVy4cwM1AQAA"
-    Condition: "CDKMetadataAvailable"
 Outputs:
   PrmProductCode:
     Description: "AWS Marketplace product code used for WP Suite Deployment Access PRM attribution."
@@ -2138,6 +2017,11 @@ Outputs:
       Fn::GetAtt:
         - "AiKitBackendNestedStack"
         - "Outputs.McpAdminInvokeRoleArn"
+  GuardianOwnedSigningKeyArn:
+    Value:
+      Fn::GetAtt:
+        - "StaticGuardianNestedStack"
+        - "Outputs.OwnedSigningKeyArn"
   ArtifactBucketName:
     Description: "Buyer-owned bucket that contains staged WP Suite deployment artifacts."
     Value:

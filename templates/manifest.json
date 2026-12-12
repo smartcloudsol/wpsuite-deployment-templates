@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-10T15:15:18Z",
-  "templateVersion": "v1.1.43",
+  "generatedAt": "2026-12-12T09:57:58.152Z",
+  "templateVersion": "v1.1.47",
   "sourceProject": "@wpsuite/deployment-orchestration",
   "sourceGeneratedDirectory": "generated/commerce-candidate/templates",
   "templates": [
@@ -71,6 +71,18 @@
       "description": "WP Suite Flow backend nested template for Marketplace Deployment Access"
     },
     {
+      "name": "wpsuite-guardian-policies.yaml",
+      "kind": "nested",
+      "path": "templates/templates/wpsuite-guardian-policies.yaml",
+      "description": "CloudFront policies for one enabled WP Suite Guardian."
+    },
+    {
+      "name": "wpsuite-guardian-signing-key.yaml",
+      "kind": "nested",
+      "path": "templates/templates/wpsuite-guardian-signing-key.yaml",
+      "description": "Customer-owned signing key for one WP Suite Guardian deployment."
+    },
+    {
       "name": "wpsuite-static-site-guardian-wrapper.yaml",
       "kind": "wrapper",
       "path": "templates/templates/wpsuite-static-site-guardian-wrapper.yaml",
@@ -104,7 +116,7 @@
       "name": "wpsuite-deployment-update-access-repair.yaml",
       "kind": "update-access-repair",
       "path": "templates/wpsuite-deployment-update-access-repair.yaml",
-      "description": "WP Suite deployment update access repair (v1.1.40)"
+      "description": "WP Suite deployment update access repair (v1.1.47)"
     },
     {
       "name": "wpsuite-lambda-execution-access-managed.yaml",

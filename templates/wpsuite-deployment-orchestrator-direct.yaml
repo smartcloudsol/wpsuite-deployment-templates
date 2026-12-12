@@ -11,7 +11,7 @@ Parameters:
     Description: "Marketplace-provided bucket region that contains the reviewed WP Suite templates."
   MPS3KeyPrefix:
     Type: "String"
-    Default: "releases/v1.1.43/templates/templates"
+    Default: "releases/v1.1.47/templates/templates"
     Description: "S3 key prefix for the reviewed WP Suite nested CloudFormation templates."
   WpSuiteDeploymentSecretArn:
     Type: "String"
@@ -1043,8 +1043,8 @@ Parameters:
     Description: "CloudWatch Logs retention in days for orchestration and nested resources."
   ExistingResourceNames:
     Type: "String"
-    Default: "||||||||||||||||||"
-    AllowedPattern: "^[A-Za-z0-9-]{0,43}\\|[A-Za-z0-9-]{0,37}\\|[A-Za-z0-9-]{0,35}\\|[A-Za-z0-9-]{0,45}\\|[A-Za-z0-9-]{0,40}\\|[A-Za-z0-9-]{0,104}\\|[A-Za-z0-9-]{0,104}(\\|[A-Za-z0-9:/_.-]{0,512}){6}\\|(?:true|false|skip)?\\|[^|]{0,512}(\\|[A-Za-z0-9/_.-]{0,512}){2}\\|[A-Za-z0-9._-]{0,256}\\|(?:true|false)?$"
+    Default: "|||||||||||||||||||true|auto|nested"
+    AllowedPattern: "^[A-Za-z0-9-]{0,43}\\|[A-Za-z0-9-]{0,37}\\|[A-Za-z0-9-]{0,35}\\|[A-Za-z0-9-]{0,45}\\|[A-Za-z0-9-]{0,40}\\|[A-Za-z0-9-]{0,104}\\|[A-Za-z0-9-]{0,104}(\\|[A-Za-z0-9:/_.-]{0,512}){6}\\|(?:true|false|skip)?\\|[^|]{0,512}(\\|[A-Za-z0-9/_.-]{0,512}){2}\\|[A-Za-z0-9._-]{0,256}\\|(?:true|false)?(\\|(?:true|false))?(?:\\|(?:legacy|local|auto|keep|external))?(?:\\|(?:nested|inline|provider-[a-f0-9]{24}))?$"
     Description: "Existing resource names and dependency identifiers supplied for an in-place update."
     MaxLength: 4096
 Mappings:
@@ -1397,6 +1397,94 @@ Conditions:
                   -
                     Ref: "ExistingResourceNames"
           - ""
+  UseDedicatedGuardianSigning:
+    Fn::Not:
+      -
+        Fn::Or:
+          -
+            Fn::Equals:
+              -
+                Fn::Select:
+                  - 20
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "ExistingResourceNames"
+                            - "|legacy|legacy"
+              - "legacy"
+          -
+            Fn::Equals:
+              -
+                Fn::Select:
+                  - 20
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "ExistingResourceNames"
+                            - "|legacy|legacy"
+              - "local"
+  ApprovedGuardianPolicies:
+    Fn::Not:
+      -
+        Fn::Or:
+          -
+            Fn::Equals:
+              -
+                Fn::Select:
+                  - 21
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "ExistingResourceNames"
+                            - "|inline|inline|inline"
+              - "inline"
+          -
+            Fn::Equals:
+              -
+                Fn::Select:
+                  - 21
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "ExistingResourceNames"
+                            - "|inline|inline|inline"
+              - "nested"
+  OwnGuardianPolicies:
+    Fn::Equals:
+      -
+        Fn::Select:
+          - 21
+          -
+            Fn::Split:
+              - "|"
+              -
+                Fn::Join:
+                  - ""
+                  -
+                    -
+                      Ref: "ExistingResourceNames"
+                    - "|inline|inline|inline"
+      - "nested"
   HasExistingStaticGuardianAppName:
     Fn::Not:
       -
@@ -1423,169 +1511,6 @@ Conditions:
                   -
                     Ref: "ExistingResourceNames"
           - ""
-  CDKMetadataAvailable:
-    Fn::Or:
-      -
-        Fn::Or:
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "af-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-east-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-northeast-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-northeast-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-northeast-3"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-south-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-3"
-      -
-        Fn::Or:
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-4"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ca-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ca-west-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "cn-north-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "cn-northwest-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-central-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-north-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-south-2"
-      -
-        Fn::Or:
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-west-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-west-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-west-3"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "il-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "me-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "me-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "sa-east-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "us-east-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "us-east-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "us-west-1"
-      -
-        Fn::Equals:
-          -
-            Ref: "AWS::Region"
-          - "us-west-2"
 Resources:
   DeploymentArtifactBucket:
     Type: "AWS::S3::Bucket"
@@ -1789,7 +1714,9 @@ Resources:
             Action:
               - "cloudformation:DescribeChangeSet"
               - "cloudformation:DescribeStacks"
+              - "cloudformation:DescribeStackEvents"
               - "cloudformation:DescribeStackResources"
+              - "cloudformation:ListStackResources"
               - "cloudformation:GetStackPolicy"
               - "cloudformation:GetTemplate"
             Resource:
@@ -1854,6 +1781,11 @@ Resources:
             Condition:
               StringNotEquals:
                 s3:if-none-match: "*"
+          -
+            Effect: "Allow"
+            Action: "cloudformation:ListStackResources"
+            Resource:
+              Ref: "AWS::StackId"
       Roles:
         -
           Ref: "ArtifactIngressRole"
@@ -1996,7 +1928,7 @@ Resources:
         Ref: "WpSuiteDeploymentNonce"
       ExpectedAwsAccountId:
         Ref: "WpSuiteExpectedAwsAccountId"
-      TemplateVersion: "v1.1.43"
+      TemplateVersion: "v1.1.47"
       RuntimeArtifactRevision: "mcp-admin-v1"
       RequireResolvedAppNames: "true"
       UseAnswersOAuth: "true"
@@ -2017,7 +1949,7 @@ Resources:
           -
             -
               Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-            - "v1.1.43/"
+            - "v1.1.47/"
       StackArtifactPrefix:
         Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
       ArtifactIngressRoleArn:
@@ -2222,7 +2154,7 @@ Resources:
               Fn::GetAtt:
                 - "ArtifactStager"
                 - "TemplateVersion"
-            - "v1.1.43"
+            - "v1.1.47"
         ArtifactBucketName:
           Ref: "DeploymentArtifactBucket"
         ArtifactRootPrefix:
@@ -2238,7 +2170,7 @@ Resources:
                 -
                   -
                     Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-                  - "v1.1.43/"
+                  - "v1.1.47/"
         LogRetentionDays:
           Ref: "LogRetentionDays"
         Enabled:
@@ -2489,7 +2421,7 @@ Resources:
               Fn::GetAtt:
                 - "ArtifactStager"
                 - "TemplateVersion"
-            - "v1.1.43"
+            - "v1.1.47"
         ArtifactBucketName:
           Ref: "DeploymentArtifactBucket"
         ArtifactRootPrefix:
@@ -2505,7 +2437,7 @@ Resources:
                 -
                   -
                     Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-                  - "v1.1.43/"
+                  - "v1.1.47/"
         UserPoolId:
           Fn::If:
             - "HasExistingUserPoolId"
@@ -2678,7 +2610,7 @@ Resources:
               Fn::GetAtt:
                 - "ArtifactStager"
                 - "TemplateVersion"
-            - "v1.1.43"
+            - "v1.1.47"
         ArtifactBucketName:
           Ref: "DeploymentArtifactBucket"
         ArtifactRootPrefix:
@@ -2694,7 +2626,7 @@ Resources:
                 -
                   -
                     Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-                  - "v1.1.43/"
+                  - "v1.1.47/"
         LogRetentionDays:
           Ref: "FlowLogRetentionDays"
         IntegrationEventBusName:
@@ -3014,7 +2946,7 @@ Resources:
               Fn::GetAtt:
                 - "ArtifactStager"
                 - "TemplateVersion"
-            - "v1.1.43"
+            - "v1.1.47"
         ArtifactBucketName:
           Ref: "DeploymentArtifactBucket"
         ArtifactRootPrefix:
@@ -3030,7 +2962,7 @@ Resources:
                 -
                   -
                     Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-                  - "v1.1.43/"
+                  - "v1.1.47/"
         LogRetentionDays:
           Ref: "LogRetentionDays"
         IntegrationEventBusName:
@@ -3469,7 +3401,7 @@ Resources:
               Fn::GetAtt:
                 - "ArtifactStager"
                 - "TemplateVersion"
-            - "v1.1.43"
+            - "v1.1.47"
         ArtifactBucketName:
           Ref: "DeploymentArtifactBucket"
         ArtifactRootPrefix:
@@ -3485,9 +3417,84 @@ Resources:
                 -
                   -
                     Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-                  - "v1.1.43/"
+                  - "v1.1.47/"
         LogRetentionDays:
           Ref: "StaticGuardianLogRetentionDays"
+        PolicyTemplateUrl:
+          Fn::If:
+            - "OwnGuardianPolicies"
+            -
+              Fn::Sub:
+                - "https://${Bucket}.s3.${Region}.${AWS::URLSuffix}/${Prefix}/${TemplatePath}"
+                -
+                  Bucket:
+                    Ref: "MPS3BucketName"
+                  Region:
+                    Ref: "MPS3BucketRegion"
+                  Prefix:
+                    Ref: "MPS3KeyPrefix"
+                  TemplatePath: "wpsuite-guardian-policies.yaml"
+            - ""
+        PolicyProvider:
+          Fn::If:
+            - "ApprovedGuardianPolicies"
+            -
+              Fn::Select:
+                - 21
+                -
+                  Fn::Split:
+                    - "|"
+                    -
+                      Fn::Join:
+                        - ""
+                        -
+                          -
+                            Ref: "ExistingResourceNames"
+                          - "|inline|inline|inline"
+            - ""
+        SigningKeyPlacement:
+          Fn::Select:
+            - 20
+            -
+              Fn::Split:
+                - "|"
+                -
+                  Fn::Join:
+                    - ""
+                    -
+                      -
+                        Ref: "ExistingResourceNames"
+                      - "|legacy|legacy"
+        SigningOwnerStack:
+          Ref: "AWS::StackId"
+        SigningTemplateUrl:
+          Fn::Sub:
+            - "https://${Bucket}.s3.${Region}.${AWS::URLSuffix}/${Prefix}/${TemplatePath}"
+            -
+              Bucket:
+                Ref: "MPS3BucketName"
+              Region:
+                Ref: "MPS3BucketRegion"
+              Prefix:
+                Ref: "MPS3KeyPrefix"
+              TemplatePath: "wpsuite-guardian-signing-key.yaml"
+        DeploymentSigningAlias:
+          Fn::If:
+            - "UseDedicatedGuardianSigning"
+            -
+              Fn::Join:
+                - ""
+                -
+                  - "alias/wpsuite-guardian-"
+                  -
+                    Fn::Select:
+                      - 2
+                      -
+                        Fn::Split:
+                          - "/"
+                          -
+                            Ref: "AWS::StackId"
+            - ""
         BackupSelectionTagValue:
           Fn::Sub: "${AWS::StackName}"
         Enabled:
@@ -3508,6 +3515,19 @@ Resources:
               Fn::GetAtt:
                 - "ArtifactStager"
                 - "StaticGuardianAppName"
+        UseNamedRefreshGroup:
+          Fn::Select:
+            - 19
+            -
+              Fn::Split:
+                - "|"
+                -
+                  Fn::Join:
+                    - ""
+                    -
+                      -
+                        Ref: "ExistingResourceNames"
+                      - "|false"
         AppName:
           Fn::Sub: "${AWS::StackName}"
         Environment:
@@ -3646,7 +3666,7 @@ Resources:
               Fn::GetAtt:
                 - "ArtifactStager"
                 - "TemplateVersion"
-            - "v1.1.43"
+            - "v1.1.47"
         LogRetentionDays:
           Ref: "LogRetentionDays"
         BackupSelectionTagValue:
@@ -3771,7 +3791,7 @@ Resources:
             Fn::GetAtt:
               - "ArtifactIngressRole"
               - "Arn"
-          templateVersion: "v1.1.43"
+          templateVersion: "v1.1.47"
           deploymentControlProtocolVersion: "2"
         cognito:
           deployed:
@@ -4125,11 +4145,6 @@ Resources:
       Roles:
         -
           Ref: "ArtifactIngressRole"
-  CDKMetadata:
-    Type: "AWS::CDK::Metadata"
-    Properties:
-      Analytics: "v2:deflate64:H4sIAAAAAAAA/y1P0WrDMAz8lr473uYW9r7A9rKxkn3AUB0lqLGlYNktJeTfR5w96aQ77k7OutejfT7AXRvfT02gi11+MvjJtAN/wTwTjxv8LnkueUNnSBAxY9qWVrinTMIG7vq76NEu7cBvxU9YxTs6SyD/WA1BrHwnAXd/hhH7na7e/8IA8dJD1b4X9jVgozFFUiXh1QQZ1bYDf8r4kaTMBm/IuZ66EnCt7YpmiR2qlORrYn1tNSw92qs+3dzJOmdfDlclalLhTBFtt88/SY/g5xwBAAA="
-    Condition: "CDKMetadataAvailable"
 Outputs:
   PrmProductCode:
     Description: "AWS Marketplace product code used for WP Suite Deployment Access PRM attribution."
@@ -4240,6 +4255,11 @@ Outputs:
       Fn::GetAtt:
         - "AiKitBackendNestedStack"
         - "Outputs.McpAdminInvokeRoleArn"
+  GuardianOwnedSigningKeyArn:
+    Value:
+      Fn::GetAtt:
+        - "StaticGuardianNestedStack"
+        - "Outputs.OwnedSigningKeyArn"
   ArtifactBucketName:
     Description: "Buyer-owned bucket that contains staged WP Suite deployment artifacts."
     Value:

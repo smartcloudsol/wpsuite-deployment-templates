@@ -9,6 +9,15 @@ Parameters:
     Default: "pc:5d8wq5hg1d54kb933ntenntiu"
     AllowedPattern: "^pc:[a-z0-9]+$"
     Description: "AWS Partner Revenue Measurement tag value for WP Suite Deployment Access resources."
+  MPS3BucketName:
+    Type: "String"
+    Description: "Bucket containing the reviewed deployment templates."
+  MPS3BucketRegion:
+    Type: "String"
+    Description: "Region of the reviewed template bucket."
+  MPS3KeyPrefix:
+    Type: "String"
+    Description: "Key prefix of the reviewed nested templates."
   Enabled:
     Type: "String"
     Default: "true"
@@ -18,7 +27,7 @@ Parameters:
     Description: "Create Static Site Guardian resources in this nested stack."
   TemplateVersion:
     Type: "String"
-    Default: "v1.1.43"
+    Default: "v1.1.47"
     Description: "Immutable WP Suite deployment template version."
   ArtifactRootPrefix:
     Type: "String"
@@ -35,6 +44,13 @@ Parameters:
     Type: "String"
     Default: "wpsuite-site-guardian"
     Description: "Short application name used for generated resource names and SSM parameter paths."
+  UseNamedRefreshGroup:
+    Type: "String"
+    Default: "false"
+    AllowedValues:
+      - "true"
+      - "false"
+    Description: "Use a deployment-specific name for a new license refresh schedule group."
   DomainName:
     Type: "String"
     Default: "example.com"
@@ -144,6 +160,36 @@ Parameters:
       - "true"
       - "false"
     Description: "Automatically manage the CloudFront public key and asymmetric KMS signing key."
+  DeploymentSigningAlias:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^alias/wpsuite-guardian-[a-f0-9-]{36}$"
+    Description: "Signing key alias owned by the deployment's separate Guardian signing stack."
+  SigningKeyPlacement:
+    Type: "String"
+    Default: "legacy"
+    AllowedValues:
+      - "legacy"
+      - "local"
+      - "auto"
+      - "keep"
+      - "external"
+  SigningOwnerStack:
+    Type: "String"
+    Default: ""
+    Description: "Immutable root stack ID that owns this signing key."
+  SigningTemplateUrl:
+    Type: "String"
+    Default: ""
+    Description: "Versioned Guardian signing stack template."
+  PolicyTemplateUrl:
+    Type: "String"
+    Default: ""
+    Description: "Versioned template that owns the new Guardian CloudFront policies."
+  PolicyProvider:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^$|^provider-[a-f0-9]{24}$"
   PublicKeyContent:
     Type: "String"
     Default: ""
@@ -240,6 +286,113 @@ Mappings:
     DeploymentAccess:
       ProductCode: "5d8wq5hg1d54kb933ntenntiu"
 Rules:
+  SinglePolicyOwner:
+    RuleCondition:
+      Fn::Not:
+        -
+          Fn::Equals:
+            -
+              Ref: "PolicyProvider"
+            - ""
+    Assertions:
+      -
+        Assert:
+          Fn::Equals:
+            -
+              Ref: "PolicyTemplateUrl"
+            - ""
+        AssertDescription: "Choose only one owner for the CloudFront policies."
+      -
+        Assert:
+          Fn::Not:
+            -
+              Fn::Equals:
+                -
+                  Ref: "SigningOwnerStack"
+                - ""
+        AssertDescription: "Supply the deployment stack ARN for the approved policies."
+  PolicyStackOwner:
+    RuleCondition:
+      Fn::Not:
+        -
+          Fn::Equals:
+            -
+              Ref: "PolicyTemplateUrl"
+            - ""
+    Assertions:
+      -
+        Assert:
+          Fn::Not:
+            -
+              Fn::Equals:
+                -
+                  Ref: "SigningOwnerStack"
+                - ""
+        AssertDescription: "Supply the deployment stack ARN to name the Guardian resources."
+  DedicatedSigningInputs:
+    RuleCondition:
+      Fn::Not:
+        -
+          Fn::Or:
+            -
+              Fn::Equals:
+                -
+                  Ref: "SigningKeyPlacement"
+                - "legacy"
+            -
+              Fn::Equals:
+                -
+                  Ref: "SigningKeyPlacement"
+                - "local"
+    Assertions:
+      -
+        Assert:
+          Fn::Not:
+            -
+              Fn::Equals:
+                -
+                  Ref: "DeploymentSigningAlias"
+                - ""
+        AssertDescription: "Supply the signing alias for this deployment."
+      -
+        Assert:
+          Fn::Not:
+            -
+              Fn::Equals:
+                -
+                  Ref: "SigningOwnerStack"
+                - ""
+        AssertDescription: "Supply the owning deployment stack ARN."
+      -
+        Assert:
+          Fn::Not:
+            -
+              Fn::Equals:
+                -
+                  Ref: "SigningTemplateUrl"
+                - ""
+        AssertDescription: "Supply the release signing stack template URL."
+  LegacySigningInput:
+    RuleCondition:
+      Fn::Or:
+        -
+          Fn::Equals:
+            -
+              Ref: "SigningKeyPlacement"
+            - "legacy"
+        -
+          Fn::Equals:
+            -
+              Ref: "SigningKeyPlacement"
+            - "local"
+    Assertions:
+      -
+        Assert:
+          Fn::Equals:
+            -
+              Ref: "DeploymentSigningAlias"
+            - ""
+        AssertDescription: "Use an empty deployment alias for legacy signing."
   WorkspaceIdentityAliasesAgree:
     Assertions:
       -
@@ -313,6 +466,11 @@ Conditions:
     Fn::Equals:
       -
         Ref: "Enabled"
+      - "true"
+  NamedRefreshGroup:
+    Fn::Equals:
+      -
+        Ref: "UseNamedRefreshGroup"
       - "true"
   EnableLogging:
     Fn::Equals:
@@ -545,10 +703,82 @@ Conditions:
       -
         Condition: "CreateWwwAAAA"
   ManageSigningKeyMaterial:
+    Fn::And:
+      -
+        Fn::Equals:
+          -
+            Ref: "ManageSigningKeys"
+          - "true"
+      -
+        Fn::Equals:
+          -
+            Ref: "DeploymentSigningAlias"
+          - ""
+  UseDeploymentSigningKey:
+    Fn::And:
+      -
+        Fn::Equals:
+          -
+            Ref: "ManageSigningKeys"
+          - "true"
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "DeploymentSigningAlias"
+              - ""
+  PreserveLocalSigningKey:
     Fn::Equals:
       -
-        Ref: "ManageSigningKeys"
-      - "true"
+        Ref: "SigningKeyPlacement"
+      - "local"
+  CreateOrPreserveLocalKey:
+    Fn::Or:
+      -
+        Condition: "PreserveLocalSigningKey"
+      -
+        Fn::And:
+          -
+            Fn::Equals:
+              -
+                Ref: "Enabled"
+              - "true"
+          -
+            Condition: "ManageSigningKeyMaterial"
+  OwnSigningStack:
+    Fn::And:
+      -
+        Fn::Or:
+          -
+            Fn::Equals:
+              -
+                Ref: "SigningKeyPlacement"
+              - "keep"
+          -
+            Fn::And:
+              -
+                Fn::Equals:
+                  -
+                    Ref: "SigningKeyPlacement"
+                  - "auto"
+              -
+                Fn::Equals:
+                  -
+                    Ref: "ManageSigningKeys"
+                  - "true"
+              -
+                Fn::Equals:
+                  -
+                    Ref: "Enabled"
+                  - "true"
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "SigningTemplateUrl"
+              - ""
   HasNotFoundPage:
     Fn::Not:
       -
@@ -624,6 +854,34 @@ Conditions:
       -
         Ref: "PublicCacheMode"
       - "fixed-30d"
+  UseApprovedPolicies:
+    Fn::Not:
+      -
+        Fn::Equals:
+          -
+            Ref: "PolicyProvider"
+          - ""
+  UsePolicyStack:
+    Fn::Not:
+      -
+        Fn::Equals:
+          -
+            Ref: "PolicyTemplateUrl"
+          - ""
+  UseLocalPolicies:
+    Fn::Not:
+      -
+        Fn::Or:
+          -
+            Condition: "UsePolicyStack"
+          -
+            Condition: "UseApprovedPolicies"
+  UseLocalFixedPolicy:
+    Fn::And:
+      -
+        Condition: "UseLocalPolicies"
+      -
+        Condition: "UseFixedPublicCachePolicy"
   HasProtectedPathGroups:
     Fn::Not:
       -
@@ -2278,12 +2536,6 @@ Conditions:
                       -
                         Ref: "AdditionalCacheBehaviors"
       - "true"
-  CloudFrontSigningKmsKeyTemplateEnabledCondition:
-    Fn::And:
-      -
-        Condition: "TemplateEnabled"
-      -
-        Condition: "ManageSigningKeyMaterial"
   CloudFrontResourceManagerManagedSigningKeyPolicyTemplateEnabledCondition:
     Fn::And:
       -
@@ -2314,12 +2566,42 @@ Conditions:
         Condition: "TemplateEnabled"
       -
         Condition: "ManageSigningKeyMaterial"
+  DeploymentSigningKeyReadPolicyTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "UseDeploymentSigningKey"
+  DeploymentSigningKeyMaterialTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "UseDeploymentSigningKey"
+  ApprovedGuardianPoliciesTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "UseApprovedPolicies"
+  GuardianPolicyStackTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "UsePolicyStack"
   PublicSiteCachePolicyTemplateEnabledCondition:
     Fn::And:
       -
         Condition: "TemplateEnabled"
       -
-        Condition: "UseFixedPublicCachePolicy"
+        Condition: "UseLocalFixedPolicy"
+  WpsuiteAssetResponseHeadersPolicyTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "UseLocalPolicies"
   CloudFrontWebACLTemplateEnabledCondition:
     Fn::And:
       -
@@ -2332,6 +2614,12 @@ Conditions:
         Condition: "TemplateEnabled"
       -
         Condition: "EnableWeeklyLicenseRefresh"
+  DeploymentEdgeSigningPolicyTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "UseDeploymentSigningKey"
   LicenseRefreshFunctionRoleTemplateEnabledCondition:
     Fn::And:
       -
@@ -2428,169 +2716,6 @@ Conditions:
         Condition: "TemplateEnabled"
       -
         Condition: "EnableLogging"
-  CDKMetadataAvailable:
-    Fn::Or:
-      -
-        Fn::Or:
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "af-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-east-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-northeast-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-northeast-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-northeast-3"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-south-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-3"
-      -
-        Fn::Or:
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-4"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ca-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ca-west-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "cn-north-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "cn-northwest-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-central-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-north-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-south-2"
-      -
-        Fn::Or:
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-west-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-west-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-west-3"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "il-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "me-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "me-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "sa-east-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "us-east-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "us-east-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "us-west-1"
-      -
-        Fn::Equals:
-          -
-            Ref: "AWS::Region"
-          - "us-west-2"
 Resources:
   StaticSiteBucket:
     Type: "AWS::S3::Bucket"
@@ -2601,7 +2726,24 @@ Resources:
           -
             Ref: "S3BucketName"
           -
-            Ref: "AWS::NoValue"
+            Fn::If:
+              - "UseLocalPolicies"
+              -
+                Ref: "AWS::NoValue"
+              -
+                Fn::Join:
+                  - ""
+                  -
+                    - "wpsuite-guardian-"
+                    -
+                      Fn::Select:
+                        - 2
+                        -
+                          Fn::Split:
+                            - "/"
+                            -
+                              Ref: "SigningOwnerStack"
+                    - "-site"
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
         BlockPublicPolicy: true
@@ -2686,10 +2828,29 @@ Resources:
           Key: "aws-apn-id"
           Value:
             Ref: "PrmTagValue"
-    Condition: "CloudFrontSigningKmsKeyTemplateEnabledCondition"
+    Condition: "CreateOrPreserveLocalKey"
   CloudFrontResourceManagerRole:
     Type: "AWS::IAM::Role"
     Properties:
+      RoleName:
+        Fn::If:
+          - "UseLocalPolicies"
+          -
+            Ref: "AWS::NoValue"
+          -
+            Fn::Join:
+              - ""
+              -
+                - "wpsuite-guardian-"
+                -
+                  Fn::Select:
+                    - 2
+                    -
+                      Fn::Split:
+                        - "/"
+                        -
+                          Ref: "SigningOwnerStack"
+                - "-manager"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -2774,19 +2935,29 @@ Resources:
                   -
                     Fn::Sub: "arn:${AWS::Partition}:lambda:us-east-1:${AWS::AccountId}:function:${AppName}-cookie-signing"
                   -
+                    Fn::Sub: "arn:${AWS::Partition}:lambda:us-east-1:${AWS::AccountId}:function:wpsuite-guardian-${LambdaEdgeExecutionRole.RoleId}-cookie-signing"
+                  -
                     Fn::Sub: "arn:${AWS::Partition}:lambda:us-east-1:${AWS::AccountId}:function:${AppName}-cookie-signing:*"
+                  -
+                    Fn::Sub: "arn:${AWS::Partition}:lambda:us-east-1:${AWS::AccountId}:function:wpsuite-guardian-${LambdaEdgeExecutionRole.RoleId}-cookie-signing:*"
               -
                 Effect: "Allow"
                 Action:
                   - "lambda:UpdateFunctionConfiguration"
                 Resource:
-                  Fn::Sub: "arn:${AWS::Partition}:lambda:us-east-1:${AWS::AccountId}:function:${AppName}-cookie-signing"
+                  -
+                    Fn::Sub: "arn:${AWS::Partition}:lambda:us-east-1:${AWS::AccountId}:function:${AppName}-cookie-signing"
+                  -
+                    Fn::Sub: "arn:${AWS::Partition}:lambda:us-east-1:${AWS::AccountId}:function:wpsuite-guardian-${LambdaEdgeExecutionRole.RoleId}-cookie-signing"
               -
                 Effect: "Allow"
                 Action:
                   - "lambda:InvokeFunction"
                 Resource:
-                  Fn::Sub: "arn:${AWS::Partition}:lambda:us-east-1:${AWS::AccountId}:function:${AppName}-cookie-signing:*"
+                  -
+                    Fn::Sub: "arn:${AWS::Partition}:lambda:us-east-1:${AWS::AccountId}:function:${AppName}-cookie-signing:*"
+                  -
+                    Fn::Sub: "arn:${AWS::Partition}:lambda:us-east-1:${AWS::AccountId}:function:wpsuite-guardian-${LambdaEdgeExecutionRole.RoleId}-cookie-signing:*"
               -
                 Effect: "Allow"
                 Action:
@@ -2796,7 +2967,11 @@ Resources:
                   -
                     Fn::Sub: "arn:${AWS::Partition}:lambda:us-east-1:${AWS::AccountId}:function:${AppName}-cookie-signing"
                   -
+                    Fn::Sub: "arn:${AWS::Partition}:lambda:us-east-1:${AWS::AccountId}:function:wpsuite-guardian-${LambdaEdgeExecutionRole.RoleId}-cookie-signing"
+                  -
                     Fn::Sub: "arn:${AWS::Partition}:lambda:us-east-1:${AWS::AccountId}:function:${AppName}-cookie-signing:*"
+                  -
+                    Fn::Sub: "arn:${AWS::Partition}:lambda:us-east-1:${AWS::AccountId}:function:wpsuite-guardian-${LambdaEdgeExecutionRole.RoleId}-cookie-signing:*"
               -
                 Effect: "Allow"
                 Action:
@@ -2996,7 +3171,11 @@ Resources:
       ResourceType: "KmsAliasCleanup"
       AliasName:
         Fn::Sub: "alias/${AppName}-cf-sign"
-      ScheduleKeyDeletion: "true"
+      ScheduleKeyDeletion:
+        Fn::If:
+          - "PreserveLocalSigningKey"
+          - "false"
+          - "true"
       PendingWindowInDays: 7
     DependsOn:
       - "CloudFrontResourceManagerManagedSigningKeyPolicy"
@@ -3027,6 +3206,86 @@ Resources:
       - "CloudFrontResourceManagerManagedSigningKeyPolicy"
       - "CloudFrontSigningKmsAlias"
     Condition: "SigningKeyMaterialTemplateEnabledCondition"
+  GuardianSigningKeyStack:
+    Type: "AWS::CloudFormation::Stack"
+    Properties:
+      Parameters:
+        OwnerStack:
+          Ref: "SigningOwnerStack"
+      TemplateURL:
+        Fn::Sub:
+          - "https://${Bucket}.s3.${Region}.${AWS::URLSuffix}/${Prefix}/${TemplatePath}"
+          -
+            Bucket:
+              Ref: "MPS3BucketName"
+            Region:
+              Ref: "MPS3BucketRegion"
+            Prefix:
+              Ref: "MPS3KeyPrefix"
+            TemplatePath: "wpsuite-guardian-signing-key.yaml"
+    UpdateReplacePolicy: "Retain"
+    DeletionPolicy: "RetainExceptOnCreate"
+    Condition: "OwnSigningStack"
+  DeploymentSigningKeyReadPolicy:
+    Type: "AWS::IAM::Policy"
+    Properties:
+      PolicyName: "ReadDeploymentSigningKey"
+      Roles:
+        -
+          Ref: "CloudFrontResourceManagerRole"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          -
+            Effect: "Allow"
+            Action:
+              - "kms:GetPublicKey"
+            Resource:
+              Fn::Sub: "arn:${AWS::Partition}:kms:${AWS::Region}:${AWS::AccountId}:key/*"
+            Condition:
+              ForAnyValue:StringEquals:
+                kms:ResourceAliases:
+                  Ref: "DeploymentSigningAlias"
+              StringEquals:
+                aws:ResourceTag/WpSuiteOwnerStack:
+                  Ref: "SigningOwnerStack"
+          -
+            Effect: "Allow"
+            Action:
+              - "ssm:PutParameter"
+              - "ssm:GetParameter"
+              - "ssm:DeleteParameter"
+            Resource:
+              -
+                Fn::Sub: "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${AppName}/site-guardian/cloudfront-public-key"
+              -
+                Fn::Sub: "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${AppName}/site-guardian/cloudfront-private-key"
+              -
+                Fn::Sub: "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${AppName}/site-guardian/cloudfront-kms-key-id"
+    Condition: "DeploymentSigningKeyReadPolicyTemplateEnabledCondition"
+  DeploymentSigningKeyMaterial:
+    Type: "AWS::CloudFormation::CustomResource"
+    Properties:
+      ServiceToken:
+        Fn::GetAtt:
+          - "CloudFrontResourceManager"
+          - "Arn"
+      ResourceType: "SigningKeyMaterial"
+      AppName:
+        Ref: "AppName"
+      KmsKeyId:
+        Fn::If:
+          - "OwnSigningStack"
+          -
+            Fn::GetAtt:
+              - "GuardianSigningKeyStack"
+              - "Outputs.SigningAlias"
+          -
+            Ref: "DeploymentSigningAlias"
+      ResolveKeyArn: "true"
+    DependsOn:
+      - "DeploymentSigningKeyReadPolicy"
+    Condition: "DeploymentSigningKeyMaterialTemplateEnabledCondition"
   CloudFrontSigningPublicKey:
     Type: "AWS::CloudFormation::CustomResource"
     Properties:
@@ -3039,13 +3298,20 @@ Resources:
         Fn::Sub: "${AppName}-ecdsa-public-key"
       PublicKeyContent:
         Fn::If:
-          - "ManageSigningKeyMaterial"
+          - "UseDeploymentSigningKey"
           -
             Fn::GetAtt:
-              - "SigningKeyMaterial"
+              - "DeploymentSigningKeyMaterial"
               - "PublicKeyContent"
           -
-            Ref: "PublicKeyContent"
+            Fn::If:
+              - "ManageSigningKeyMaterial"
+              -
+                Fn::GetAtt:
+                  - "SigningKeyMaterial"
+                  - "PublicKeyContent"
+              -
+                Ref: "PublicKeyContent"
     Condition: "TemplateEnabled"
   CloudFrontSigningKeyGroup:
     Type: "AWS::CloudFormation::CustomResource"
@@ -3084,6 +3350,36 @@ Resources:
       Name:
         Fn::Sub: "${AppName}-NoCachePolicy"
     Condition: "TemplateEnabled"
+  ApprovedGuardianPolicies:
+    Type: "AWS::CloudFormation::CustomResource"
+    Properties:
+      ServiceToken:
+        Fn::Sub: "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:wpsuite-${PolicyProvider}"
+      OwnerStack:
+        Ref: "SigningOwnerStack"
+      PublicCacheMode:
+        Ref: "PublicCacheMode"
+    Condition: "ApprovedGuardianPoliciesTemplateEnabledCondition"
+  GuardianPolicyStack:
+    Type: "AWS::CloudFormation::Stack"
+    Properties:
+      TemplateURL:
+        Fn::Sub:
+          - "https://${Bucket}.s3.${Region}.${AWS::URLSuffix}/${Prefix}/${TemplatePath}"
+          -
+            Bucket:
+              Ref: "MPS3BucketName"
+            Region:
+              Ref: "MPS3BucketRegion"
+            Prefix:
+              Ref: "MPS3KeyPrefix"
+            TemplatePath: "wpsuite-guardian-policies.yaml"
+      Parameters:
+        AppName:
+          Ref: "AppName"
+        PublicCacheMode:
+          Ref: "PublicCacheMode"
+    Condition: "GuardianPolicyStackTemplateEnabledCondition"
   PublicSiteCachePolicy:
     Type: "AWS::CloudFront::CachePolicy"
     Properties:
@@ -3141,7 +3437,7 @@ Resources:
               Header: "Cache-Control"
               Value: "public, max-age=604800, must-revalidate"
               Override: true
-    Condition: "TemplateEnabled"
+    Condition: "WpsuiteAssetResponseHeadersPolicyTemplateEnabledCondition"
   CloudFrontWebACL:
     Type: "AWS::CloudFormation::CustomResource"
     Properties:
@@ -3255,6 +3551,25 @@ Resources:
   LambdaEdgeExecutionRole:
     Type: "AWS::IAM::Role"
     Properties:
+      RoleName:
+        Fn::If:
+          - "UseLocalPolicies"
+          -
+            Ref: "AWS::NoValue"
+          -
+            Fn::Join:
+              - ""
+              -
+                - "wpsuite-guardian-"
+                -
+                  Fn::Select:
+                    - 2
+                    -
+                      Fn::Split:
+                        - "/"
+                        -
+                          Ref: "SigningOwnerStack"
+                - "-edge"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -3279,24 +3594,48 @@ Resources:
                   - "logs:PutLogEvents"
                 Resource: "*"
               -
-                Effect: "Allow"
-                Action:
-                  - "kms:Sign"
-                Resource:
-                  Fn::If:
-                    - "ManageSigningKeyMaterial"
-                    -
-                      Fn::GetAtt:
-                        - "CloudFrontSigningKmsKey"
-                        - "Arn"
-                    -
-                      Fn::Sub: "arn:${AWS::Partition}:kms:${AWS::Region}:${AWS::AccountId}:key/${KmsKeyId}"
+                Fn::If:
+                  - "UseDeploymentSigningKey"
+                  -
+                    Ref: "AWS::NoValue"
+                  -
+                    Effect: "Allow"
+                    Action:
+                      - "kms:Sign"
+                    Resource:
+                      Fn::If:
+                        - "ManageSigningKeyMaterial"
+                        -
+                          Fn::GetAtt:
+                            - "CloudFrontSigningKmsKey"
+                            - "Arn"
+                        -
+                          Fn::Sub: "arn:${AWS::Partition}:kms:${AWS::Region}:${AWS::AccountId}:key/${KmsKeyId}"
       Tags:
         -
           Key: "aws-apn-id"
           Value:
             Ref: "PrmTagValue"
     Condition: "TemplateEnabled"
+  DeploymentEdgeSigningPolicy:
+    Type: "AWS::IAM::Policy"
+    Properties:
+      PolicyName: "SignWithDeploymentKey"
+      Roles:
+        -
+          Ref: "LambdaEdgeExecutionRole"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          -
+            Effect: "Allow"
+            Action:
+              - "kms:Sign"
+            Resource:
+              Fn::GetAtt:
+                - "DeploymentSigningKeyMaterial"
+                - "KmsKeyId"
+    Condition: "DeploymentEdgeSigningPolicyTemplateEnabledCondition"
   CookieSigningEdgeFunction:
     Type: "AWS::CloudFormation::CustomResource"
     Properties:
@@ -3304,9 +3643,18 @@ Resources:
         Fn::GetAtt:
           - "CloudFrontResourceManager"
           - "Arn"
+      DeploymentSigningPolicy:
+        Fn::If:
+          - "UseDeploymentSigningKey"
+          -
+            Ref: "DeploymentEdgeSigningPolicy"
+          -
+            Ref: "AWS::NoValue"
       ResourceType: "LambdaEdgeFunction"
       FunctionName:
         Fn::Sub: "${AppName}-cookie-signing"
+      NewFunctionName:
+        Fn::Sub: "wpsuite-guardian-${LambdaEdgeExecutionRole.RoleId}-cookie-signing"
       RoleArn:
         Fn::GetAtt:
           - "LambdaEdgeExecutionRole"
@@ -3354,13 +3702,20 @@ Resources:
         Ref: "S3WWWRoot"
       KmsKeyId:
         Fn::If:
-          - "ManageSigningKeyMaterial"
+          - "UseDeploymentSigningKey"
           -
             Fn::GetAtt:
-              - "SigningKeyMaterial"
+              - "DeploymentSigningKeyMaterial"
               - "KmsKeyId"
           -
-            Ref: "KmsKeyId"
+            Fn::If:
+              - "ManageSigningKeyMaterial"
+              -
+                Fn::GetAtt:
+                  - "SigningKeyMaterial"
+                  - "KmsKeyId"
+              -
+                Ref: "KmsKeyId"
       KmsRegion:
         Ref: "AWS::Region"
       KmsSigningAlgorithm: "ECDSA_SHA_256"
@@ -3375,6 +3730,20 @@ Resources:
   CloudFrontDistribution:
     Type: "AWS::CloudFront::Distribution"
     Properties:
+      Tags:
+        -
+          Fn::If:
+            - "UseLocalPolicies"
+            -
+              Ref: "AWS::NoValue"
+            -
+              Key: "WpSuiteOwnerStack"
+              Value:
+                Ref: "SigningOwnerStack"
+        -
+          Key: "aws-apn-id"
+          Value:
+            Ref: "PrmTagValue"
       DistributionConfig:
         Aliases:
           Fn::If:
@@ -4107,7 +4476,21 @@ Resources:
               - "UseManagedPublicCachePolicy"
               - "658327ea-f89d-4fab-a63d-7e88639e58f6"
               -
-                Ref: "PublicSiteCachePolicy"
+                Fn::If:
+                  - "UsePolicyStack"
+                  -
+                    Fn::GetAtt:
+                      - "GuardianPolicyStack"
+                      - "Outputs.PublicSiteCachePolicy"
+                  -
+                    Fn::If:
+                      - "UseApprovedPolicies"
+                      -
+                        Fn::GetAtt:
+                          - "ApprovedGuardianPolicies"
+                          - "PublicSiteCachePolicy"
+                      -
+                        Ref: "PublicSiteCachePolicy"
           OriginRequestPolicyId: "88a5eaf4-2fd4-4709-b370-b4c650ea3fcf"
           Compress: true
           FunctionAssociations:
@@ -4166,7 +4549,21 @@ Resources:
             CachePolicyId: "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
             OriginRequestPolicyId: "88a5eaf4-2fd4-4709-b370-b4c650ea3fcf"
             ResponseHeadersPolicyId:
-              Ref: "WpsuiteAssetResponseHeadersPolicy"
+              Fn::If:
+                - "UsePolicyStack"
+                -
+                  Fn::GetAtt:
+                    - "GuardianPolicyStack"
+                    - "Outputs.WpsuiteAssetResponseHeadersPolicy"
+                -
+                  Fn::If:
+                    - "UseApprovedPolicies"
+                    -
+                      Fn::GetAtt:
+                        - "ApprovedGuardianPolicies"
+                        - "WpsuiteAssetResponseHeadersPolicy"
+                    -
+                      Ref: "WpsuiteAssetResponseHeadersPolicy"
             Compress: true
             FunctionAssociations:
               -
@@ -5638,11 +6035,6 @@ Resources:
                     ErrorCachingMinTTL: 300
                 -
                   Ref: "AWS::NoValue"
-      Tags:
-        -
-          Key: "aws-apn-id"
-          Value:
-            Ref: "PrmTagValue"
     Condition: "TemplateEnabled"
   CloudFrontDistributionUpdate:
     Type: "AWS::CloudFormation::CustomResource"
@@ -5789,6 +6181,25 @@ Resources:
   LicenseRefreshFunctionRole:
     Type: "AWS::IAM::Role"
     Properties:
+      RoleName:
+        Fn::If:
+          - "UseLocalPolicies"
+          -
+            Ref: "AWS::NoValue"
+          -
+            Fn::Join:
+              - ""
+              -
+                - "wpsuite-guardian-"
+                -
+                  Fn::Select:
+                    - 2
+                    -
+                      Fn::Split:
+                        - "/"
+                        -
+                          Ref: "SigningOwnerStack"
+                - "-refresh"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -5904,6 +6315,13 @@ Resources:
   LicenseRefreshScheduleGroup:
     Type: "AWS::Scheduler::ScheduleGroup"
     Properties:
+      Name:
+        Fn::If:
+          - "NamedRefreshGroup"
+          -
+            Fn::Sub: "${AppName}-license-refresh"
+          -
+            Ref: "AWS::NoValue"
       Tags:
         -
           Key: "aws-apn-id"
@@ -5913,6 +6331,25 @@ Resources:
   LicenseRefreshSchedulerExecutionRole:
     Type: "AWS::IAM::Role"
     Properties:
+      RoleName:
+        Fn::If:
+          - "UseLocalPolicies"
+          -
+            Ref: "AWS::NoValue"
+          -
+            Fn::Join:
+              - ""
+              -
+                - "wpsuite-guardian-"
+                -
+                  Fn::Select:
+                    - 2
+                    -
+                      Fn::Split:
+                        - "/"
+                        -
+                          Ref: "SigningOwnerStack"
+                - "-scheduler"
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -6061,13 +6498,8 @@ Resources:
       DashboardName:
         Fn::Sub: "${AppName}-monitoring"
       DashboardBody:
-        Fn::Sub: "{\n  \"widgets\": [\n    {\n      \"type\": \"metric\",\n      \"x\": 0,\n      \"y\": 0,\n      \"width\": 12,\n      \"height\": 6,\n      \"properties\": {\n        \"metrics\": [\n          [\n            \"AWS/Lambda\",\n            \"Invocations\",\n            \"FunctionName\",\n            \"${AppName}-cookie-signing\"\n          ],\n          [\n            \".\",\n            \"Errors\",\n            \".\",\n            \".\"\n          ],\n          [\n            \".\",\n            \"Duration\",\n            \".\",\n            \".\"\n          ]\n        ],\n        \"period\": 300,\n        \"stat\": \"Sum\",\n        \"region\": \"us-east-1\",\n        \"title\": \"Lambda@Edge Function Metrics (us-east-1)\"\n      }\n    },\n    {\n      \"type\": \"metric\",\n      \"x\": 12,\n      \"y\": 0,\n      \"width\": 12,\n      \"height\": 6,\n      \"properties\": {\n        \"metrics\": [\n          [\n            \"AWS/CloudFront\",\n            \"Requests\",\n            \"DistributionId\",\n            \"${CloudFrontDistribution}\"\n          ],\n          [\n            \".\",\n            \"BytesDownloaded\",\n            \".\",\n            \".\"\n          ],\n          [\n            \".\",\n            \"4xxErrorRate\",\n            \".\",\n            \".\"\n          ],\n          [\n            \".\",\n            \"5xxErrorRate\",\n            \".\",\n            \".\"\n          ]\n        ],\n        \"period\": 300,\n        \"stat\": \"Sum\",\n        \"region\": \"${AWS::Region}\",\n        \"title\": \"CloudFront Distribution Metrics\"\n      }\n    },\n    {\n      \"type\": \"log\",\n      \"x\": 0,\n      \"y\": 6,\n      \"width\": 24,\n      \"height\": 6,\n      \"properties\": {\n        \"query\": \"SOURCE '/aws/lambda/us-east-1.${AppName}-cookie-signing'\\n| fields @timestamp, @message\\n| filter @message like /ERROR/\\n| sort @timestamp desc\\n| limit 100\",\n        \"region\": \"us-east-1\",\n        \"title\": \"Lambda@Edge Error Logs\",\n        \"view\": \"table\"\n      }\n    }\n  ]\n}"
+        Fn::Sub: "{\n  \"widgets\": [\n    {\n      \"type\": \"metric\",\n      \"x\": 0,\n      \"y\": 0,\n      \"width\": 12,\n      \"height\": 6,\n      \"properties\": {\n        \"metrics\": [\n          [\n            \"AWS/Lambda\",\n            \"Invocations\",\n            \"FunctionName\",\n            \"${CookieSigningEdgeFunction.FunctionName}\"\n          ],\n          [\n            \".\",\n            \"Errors\",\n            \".\",\n            \".\"\n          ],\n          [\n            \".\",\n            \"Duration\",\n            \".\",\n            \".\"\n          ]\n        ],\n        \"period\": 300,\n        \"stat\": \"Sum\",\n        \"region\": \"us-east-1\",\n        \"title\": \"Lambda@Edge Function Metrics (us-east-1)\"\n      }\n    },\n    {\n      \"type\": \"metric\",\n      \"x\": 12,\n      \"y\": 0,\n      \"width\": 12,\n      \"height\": 6,\n      \"properties\": {\n        \"metrics\": [\n          [\n            \"AWS/CloudFront\",\n            \"Requests\",\n            \"DistributionId\",\n            \"${CloudFrontDistribution}\"\n          ],\n          [\n            \".\",\n            \"BytesDownloaded\",\n            \".\",\n            \".\"\n          ],\n          [\n            \".\",\n            \"4xxErrorRate\",\n            \".\",\n            \".\"\n          ],\n          [\n            \".\",\n            \"5xxErrorRate\",\n            \".\",\n            \".\"\n          ]\n        ],\n        \"period\": 300,\n        \"stat\": \"Sum\",\n        \"region\": \"${AWS::Region}\",\n        \"title\": \"CloudFront Distribution Metrics\"\n      }\n    },\n    {\n      \"type\": \"log\",\n      \"x\": 0,\n      \"y\": 6,\n      \"width\": 24,\n      \"height\": 6,\n      \"properties\": {\n        \"query\": \"SOURCE '/aws/lambda/us-east-1.${CookieSigningEdgeFunction.FunctionName}'\\n| fields @timestamp, @message\\n| filter @message like /ERROR/\\n| sort @timestamp desc\\n| limit 100\",\n        \"region\": \"us-east-1\",\n        \"title\": \"Lambda@Edge Error Logs\",\n        \"view\": \"table\"\n      }\n    }\n  ]\n}"
     Condition: "MonitoringDashboardTemplateEnabledCondition"
-  CDKMetadata:
-    Type: "AWS::CDK::Metadata"
-    Properties:
-      Analytics: "v2:deflate64:H4sIAAAAAAAA/yWIOw7CMAxAz9K9MWCQOEBnBConMIlB7seJEgcGxN1RYHofBDzuYdvRqzgfZrfIDd5XIz/3w11PlJLoo+mFMq1snFucq6Vqzca6cOMQNYhJ1N/kEmv2/Ok1BoapbJ54AETYdVMRcbmqycow/vkF+XaOf4QAAAA="
-    Condition: "CDKMetadataAvailable"
 Outputs:
   PrmProductCode:
     Description: "AWS Marketplace product code used for WP Suite Deployment Access PRM attribution."
@@ -6144,13 +6576,20 @@ Outputs:
         - "TemplateEnabled"
         -
           Fn::If:
-            - "ManageSigningKeyMaterial"
+            - "UseDeploymentSigningKey"
             -
               Fn::GetAtt:
-                - "SigningKeyMaterial"
+                - "DeploymentSigningKeyMaterial"
                 - "KmsKeyId"
             -
-              Ref: "KmsKeyId"
+              Fn::If:
+                - "ManageSigningKeyMaterial"
+                -
+                  Fn::GetAtt:
+                    - "SigningKeyMaterial"
+                    - "KmsKeyId"
+                -
+                  Ref: "KmsKeyId"
         - ""
   PublicKeyParameterName:
     Description: "SSM parameter name that stores the CloudFront public key content."
@@ -6159,12 +6598,29 @@ Outputs:
         - "TemplateEnabled"
         -
           Fn::If:
-            - "ManageSigningKeyMaterial"
+            - "UseDeploymentSigningKey"
             -
               Fn::GetAtt:
-                - "SigningKeyMaterial"
+                - "DeploymentSigningKeyMaterial"
                 - "PublicKeyParameterName"
-            - ""
+            -
+              Fn::If:
+                - "ManageSigningKeyMaterial"
+                -
+                  Fn::GetAtt:
+                    - "SigningKeyMaterial"
+                    - "PublicKeyParameterName"
+                - ""
+        - ""
+  OwnedSigningKeyArn:
+    Description: "Key retained by the separate Guardian signing stack."
+    Value:
+      Fn::If:
+        - "OwnSigningStack"
+        -
+          Fn::GetAtt:
+            - "GuardianSigningKeyStack"
+            - "Outputs.SigningKeyArn"
         - ""
   NoCachePolicyId:
     Description: "CloudFront Response Headers Policy ID."
