@@ -1,0 +1,41 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Customer-owned signing key for one WP Suite Guardian deployment.
+Parameters:
+  OwnerStack:
+    Type: String
+    AllowedPattern: "^arn:aws:cloudformation:[a-z0-9-]+:[0-9]{12}:stack/[A-Za-z][A-Za-z0-9-]{0,127}/[a-f0-9-]{36}$"
+Resources:
+  SigningKey:
+    Type: AWS::KMS::Key
+    # The workload retains this entire signing stack. Explicitly deleting the
+    # signing stack starts the configured KMS deletion window.
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Retain
+    Properties:
+      Description: WP Suite Guardian signed-cookie key
+      KeySpec: ECC_NIST_P256
+      KeyUsage: SIGN_VERIFY
+      PendingWindowInDays: 7
+      Tags:
+        - Key: WpSuiteOwnerStack
+          Value: {Ref: OwnerStack}
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: {Fn::Sub: "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"}
+            Action: "kms:*"
+            Resource: "*"
+  SigningAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: {Fn::Join: ["", ["alias/wpsuite-guardian-", {Fn::Select: [2, {Fn::Split: ["/", {Ref: OwnerStack}]}]}]]}
+      TargetKeyId: {Ref: SigningKey}
+Outputs:
+  OwnerStack:
+    Value: {Ref: OwnerStack}
+  SigningKeyArn:
+    Value: {Fn::GetAtt: [SigningKey, Arn]}
+  SigningAlias:
+    Value: {Ref: SigningAlias}

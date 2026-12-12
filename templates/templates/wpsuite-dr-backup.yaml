@@ -15,7 +15,7 @@ Parameters:
     Description: "Create scheduled AWS Backup resources for WP Suite disaster recovery."
   TemplateVersion:
     Type: "String"
-    Default: "v1.1.43"
+    Default: "v1.1.47-dev"
     Description: "Immutable WP Suite deployment template version."
   AppName:
     Type: "String"
@@ -119,169 +119,6 @@ Conditions:
             Condition: "CondIncludeDynamoDb"
           -
             Condition: "CondIncludeS3"
-  CDKMetadataAvailable:
-    Fn::Or:
-      -
-        Fn::Or:
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "af-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-east-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-northeast-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-northeast-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-northeast-3"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-south-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-3"
-      -
-        Fn::Or:
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-4"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ca-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ca-west-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "cn-north-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "cn-northwest-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-central-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-north-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-south-2"
-      -
-        Fn::Or:
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-west-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-west-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-west-3"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "il-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "me-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "me-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "sa-east-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "us-east-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "us-east-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "us-west-1"
-      -
-        Fn::Equals:
-          -
-            Ref: "AWS::Region"
-          - "us-west-2"
 Resources:
   DestinationVaultManagerRole:
     Type: "AWS::IAM::Role"
@@ -599,11 +436,6 @@ Resources:
               ConditionValue:
                 Ref: "BackupSelectionTagValue"
     Condition: "BackupSelectionEnabled"
-  CDKMetadata:
-    Type: "AWS::CDK::Metadata"
-    Properties:
-      Analytics: "v2:deflate64:H4sIAAAAAAAA/zWLWwrCMBBF19L/dNQouICAf6LUBcg0SWXaZlLysEjp3iUVv+65cI4EeT7CvsI51toM9UgtLI+EehCq4ytOE/Gr4B0DOptsKOeW05RTIeXZUCLPAuf4XAgdLKrjxo92q/xI+rOKEV1rEFTHl8y6+OtW55i8a2z0Oegt+PMq2BsLfdy95QmkhEPVR6I6ZE7kLDS//QIqePcOvwAAAA=="
-    Condition: "CDKMetadataAvailable"
 Outputs:
   PrmProductCode:
     Description: "AWS Marketplace product code used for WP Suite Deployment Access PRM attribution."

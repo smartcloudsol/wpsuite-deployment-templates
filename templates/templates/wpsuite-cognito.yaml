@@ -15,7 +15,7 @@ Parameters:
     Description: "Create Cognito resources in this nested stack. When false, only existing identity outputs are exposed."
   TemplateVersion:
     Type: "String"
-    Default: "v1.1.43"
+    Default: "v1.1.47-dev"
     Description: "Immutable WP Suite deployment template version."
   ArtifactRootPrefix:
     Type: "String"
@@ -1655,169 +1655,6 @@ Conditions:
         Condition: "TemplateEnabled"
       -
         Condition: "CondEnableEmailSender"
-  CDKMetadataAvailable:
-    Fn::Or:
-      -
-        Fn::Or:
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "af-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-east-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-northeast-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-northeast-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-northeast-3"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-south-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-3"
-      -
-        Fn::Or:
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ap-southeast-4"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ca-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "ca-west-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "cn-north-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "cn-northwest-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-central-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-north-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-south-2"
-      -
-        Fn::Or:
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-west-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-west-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "eu-west-3"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "il-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "me-central-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "me-south-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "sa-east-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "us-east-1"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "us-east-2"
-          -
-            Fn::Equals:
-              -
-                Ref: "AWS::Region"
-              - "us-west-1"
-      -
-        Fn::Equals:
-          -
-            Ref: "AWS::Region"
-          - "us-west-2"
 Resources:
   IdentityLifecycleEventBus:
     Type: "AWS::Events::EventBus"
@@ -4764,11 +4601,6 @@ Resources:
           -
             Fn::Sub: "arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/${ExistingUserPoolId}"
     Condition: "PermissionForCustomEmailSenderTemplateEnabledCondition"
-  CDKMetadata:
-    Type: "AWS::CDK::Metadata"
-    Properties:
-      Analytics: "v2:deflate64:H4sIAAAAAAAA/yXHSw7CMAwA0bN03xgwSBygawQqJzCJQe7HiRIHFoi7o8Bq3iDgcQ/bjl7F+TC7RW7wvhr5uR/ueqKURB+NF8q0snFuc66WqjUNUYOYRG0z1oV/5RJr9vzpNQaGqWyeeABE2HVTEXG5qsnKMP77BfYvbNmEAAAA"
-    Condition: "CDKMetadataAvailable"
 Outputs:
   PrmProductCode:
     Description: "AWS Marketplace product code used for WP Suite Deployment Access PRM attribution."
