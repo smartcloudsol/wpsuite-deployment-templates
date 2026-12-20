@@ -122,6 +122,15 @@ Parameters:
     Default: ""
     AllowedPattern: "^(?:https://[A-Za-z0-9.-]+(:[0-9]+)?)?$"
     Description: "Additional HTTPS origin for the published static site."
+  LambdaReservationMode:
+    Type: "String"
+    Default: "shared"
+    AllowedValues:
+      - "shared"
+      - "flow"
+      - "commerce"
+      - "both"
+    Description: "Preserve dedicated Lambda concurrency for previously installed components."
 Mappings:
   WpSuiteMarketplace:
     DeploymentAccess:
@@ -354,6 +363,18 @@ Conditions:
                         - ":::::"
           -
             Ref: "AWS::AccountId"
+  PreserveLambdaReservation:
+    Fn::Or:
+      -
+        Fn::Equals:
+          -
+            Ref: "LambdaReservationMode"
+          - "commerce"
+      -
+        Fn::Equals:
+          -
+            Ref: "LambdaReservationMode"
+          - "both"
   CreateStripeBus:
     Fn::And:
       -
@@ -637,7 +658,12 @@ Resources:
     Properties:
       Runtime: "nodejs26.x"
       MemorySize: 256
-      ReservedConcurrentExecutions: 10
+      ReservedConcurrentExecutions:
+        Fn::If:
+          - "PreserveLambdaReservation"
+          - 10
+          -
+            Ref: "AWS::NoValue"
       LoggingConfig:
         LogGroup:
           Fn::Sub: "/aws/lambda/${AWS::StackName}-commerce"

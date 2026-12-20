@@ -23,7 +23,7 @@ Parameters:
     Description: "Published template region."
   MPS3KeyPrefix:
     Type: "String"
-    Default: "releases/v1.1.48/templates/templates"
+    Default: "releases/v1.1.49/templates/templates"
     Description: "Published nested template prefix."
   ArtifactBucketName:
     Type: "String"
@@ -133,6 +133,15 @@ Parameters:
     Type: "String"
     Default: "false"
     Description: "Associate a pending Stripe partner event source."
+  LambdaReservationMode:
+    Type: "String"
+    Default: "shared"
+    AllowedValues:
+      - "shared"
+      - "flow"
+      - "commerce"
+      - "both"
+    Description: "Preserve dedicated Lambda concurrency for previously installed components."
 Mappings:
   WpSuiteMarketplace:
     DeploymentAccess:
@@ -309,6 +318,8 @@ Resources:
     Type: "AWS::CloudFormation::Stack"
     Properties:
       Parameters:
+        LambdaReservationMode:
+          Ref: "LambdaReservationMode"
         ArtifactBucketName:
           Ref: "ArtifactBucketName"
         ArtifactRootPrefix:
