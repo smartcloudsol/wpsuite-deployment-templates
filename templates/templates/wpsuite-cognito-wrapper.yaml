@@ -275,6 +275,13 @@ Parameters:
     Type: "String"
     Default: ""
     Description: "Forwarded WP Suite nested stack parameter EnableSmsMfa."
+  LoginDomainOwner:
+    Type: "String"
+    Default: "pool"
+    AllowedValues:
+      - "pool"
+      - "guardian"
+    Description: "Forwarded WP Suite nested stack parameter LoginDomainOwner."
   CreateCustomDomain:
     Type: "String"
     Default: ""
@@ -947,6 +954,8 @@ Resources:
                     Ref: "WpSuiteDeploymentSecretArn"
             -
               Ref: "EnableSmsMfa"
+        LoginDomainOwner:
+          Ref: "LoginDomainOwner"
         CreateCustomDomain:
           Fn::If:
             - "CondUseMarketplaceSecret"
@@ -1175,3 +1184,33 @@ Outputs:
       Fn::GetAtt:
         - "WrappedNestedStack"
         - "Outputs.AnswersOAuthManagedLoginReady"
+  LoginHost:
+    Description: "Forwarded LoginHost output from wpsuite-cognito.yaml."
+    Value:
+      Fn::GetAtt:
+        - "WrappedNestedStack"
+        - "Outputs.LoginHost"
+  LoginCertificate:
+    Description: "Forwarded LoginCertificate output from wpsuite-cognito.yaml."
+    Value:
+      Fn::GetAtt:
+        - "WrappedNestedStack"
+        - "Outputs.LoginCertificate"
+  LoginZone:
+    Description: "Forwarded LoginZone output from wpsuite-cognito.yaml."
+    Value:
+      Fn::GetAtt:
+        - "WrappedNestedStack"
+        - "Outputs.LoginZone"
+  LoginMcpClient:
+    Description: "Forwarded LoginMcpClient output from wpsuite-cognito.yaml."
+    Value:
+      Fn::GetAtt:
+        - "WrappedNestedStack"
+        - "Outputs.LoginMcpClient"
+  LoginRelayClient:
+    Description: "Forwarded LoginRelayClient output from wpsuite-cognito.yaml."
+    Value:
+      Fn::GetAtt:
+        - "WrappedNestedStack"
+        - "Outputs.LoginRelayClient"

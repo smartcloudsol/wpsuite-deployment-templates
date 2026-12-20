@@ -75,6 +75,26 @@ Parameters:
     Type: "String"
     Default: ""
     Description: "Forwarded WP Suite nested stack parameter CognitoAppClientIds."
+  LoginHost:
+    Type: "String"
+    Default: ""
+    Description: "Forwarded WP Suite nested stack parameter LoginHost."
+  LoginCertificate:
+    Type: "String"
+    Default: ""
+    Description: "Forwarded WP Suite nested stack parameter LoginCertificate."
+  LoginZone:
+    Type: "String"
+    Default: ""
+    Description: "Forwarded WP Suite nested stack parameter LoginZone."
+  LoginMcpClient:
+    Type: "String"
+    Default: ""
+    Description: "Forwarded WP Suite nested stack parameter LoginMcpClient."
+  LoginRelayClient:
+    Type: "String"
+    Default: ""
+    Description: "Forwarded WP Suite nested stack parameter LoginRelayClient."
   ProtectedPaths:
     Type: "String"
     Default: ""
@@ -281,6 +301,46 @@ Conditions:
       -
         Ref: "UseResolvedAppName"
       - "true"
+  DeferredLogin:
+    Fn::Not:
+      -
+        Fn::Equals:
+          -
+            Ref: "LoginHost"
+          - ""
+  HasLoginZone:
+    Fn::And:
+      -
+        Condition: "DeferredLogin"
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "LoginZone"
+              - ""
+  HasLoginMcpClient:
+    Fn::And:
+      -
+        Condition: "DeferredLogin"
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "LoginMcpClient"
+              - ""
+  HasLoginRelayClient:
+    Fn::And:
+      -
+        Condition: "DeferredLogin"
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "LoginRelayClient"
+              - ""
 Resources:
   WrappedNestedStack:
     Type: "AWS::CloudFormation::Stack"
@@ -744,6 +804,59 @@ Resources:
             Prefix:
               Ref: "MPS3KeyPrefix"
             TemplatePath: "wpsuite-static-site-guardian.yaml"
+  GuardianLoginDomain:
+    Type: "AWS::Cognito::UserPoolDomain"
+    Properties:
+      UserPoolId:
+        Ref: "CognitoUserPoolId"
+      Domain:
+        Ref: "LoginHost"
+      CustomDomainConfig:
+        CertificateArn:
+          Ref: "LoginCertificate"
+      ManagedLoginVersion: 2
+    DependsOn:
+      - "WrappedNestedStack"
+    Condition: "DeferredLogin"
+  GuardianLoginAlias:
+    Type: "AWS::Route53::RecordSet"
+    Properties:
+      HostedZoneId:
+        Ref: "LoginZone"
+      Name:
+        Ref: "LoginHost"
+      Type: "A"
+      AliasTarget:
+        DNSName:
+          Fn::GetAtt:
+            - "GuardianLoginDomain"
+            - "CloudFrontDistribution"
+        HostedZoneId: "Z2FDTNDATAQYW2"
+    Condition: "HasLoginZone"
+  LoginMcpClientBranding:
+    Type: "AWS::Cognito::ManagedLoginBranding"
+    Properties:
+      UserPoolId:
+        Ref: "CognitoUserPoolId"
+      ClientId:
+        Ref: "LoginMcpClient"
+      UseCognitoProvidedValues: true
+      ReturnMergedResources: false
+    DependsOn:
+      - "GuardianLoginDomain"
+    Condition: "HasLoginMcpClient"
+  LoginRelayClientBranding:
+    Type: "AWS::Cognito::ManagedLoginBranding"
+    Properties:
+      UserPoolId:
+        Ref: "CognitoUserPoolId"
+      ClientId:
+        Ref: "LoginRelayClient"
+      UseCognitoProvidedValues: true
+      ReturnMergedResources: false
+    DependsOn:
+      - "GuardianLoginDomain"
+    Condition: "HasLoginRelayClient"
 Outputs:
   PrmProductCode:
     Description: "AWS Marketplace product code used for WP Suite Deployment Access PRM attribution."

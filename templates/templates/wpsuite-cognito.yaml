@@ -6,6 +6,13 @@ Parameters:
     Default: "pc:5d8wq5hg1d54kb933ntenntiu"
     AllowedPattern: "^pc:[a-z0-9]+$"
     Description: "AWS Partner Revenue Measurement tag value for WP Suite Deployment Access resources."
+  LoginDomainOwner:
+    Type: "String"
+    Default: "pool"
+    AllowedValues:
+      - "pool"
+      - "guardian"
+    Description: "Nested stack responsible for creating the login hostname."
   Enabled:
     Type: "String"
     Default: "true"
@@ -15,7 +22,7 @@ Parameters:
     Description: "Create Cognito resources in this nested stack. When false, only existing identity outputs are exposed."
   TemplateVersion:
     Type: "String"
-    Default: "v1.1.47"
+    Default: "v1.1.48"
     Description: "Immutable WP Suite deployment template version."
   ArtifactRootPrefix:
     Type: "String"
@@ -854,6 +861,17 @@ Conditions:
           -
             Ref: "RegisterRoute53Alias"
           - "true"
+  DeferredDomain:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "CondCreateCustomDomain"
+      -
+        Fn::Equals:
+          -
+            Ref: "LoginDomainOwner"
+          - "guardian"
   CondEnableEmailSender:
     Fn::Equals:
       -
@@ -1421,24 +1439,48 @@ Conditions:
         Condition: "TemplateEnabled"
       -
         Condition: "CondCreateAgentComposerMcpOAuth"
+  LocalCondCreateDomain:
+    Fn::And:
+      -
+        Condition: "CondCreateDomain"
+      -
+        Fn::Not:
+          -
+            Condition: "DeferredDomain"
   UserPoolDomainTemplateEnabledCondition:
     Fn::And:
       -
         Condition: "TemplateEnabled"
       -
-        Condition: "CondCreateDomain"
+        Condition: "LocalCondCreateDomain"
+  LocalCondCreateAgentComposerMcpManagedLoginBranding:
+    Fn::And:
+      -
+        Condition: "CondCreateAgentComposerMcpManagedLoginBranding"
+      -
+        Fn::Not:
+          -
+            Condition: "DeferredDomain"
   AgentComposerMcpManagedLoginBrandingTemplateEnabledCondition:
     Fn::And:
       -
         Condition: "TemplateEnabled"
       -
-        Condition: "CondCreateAgentComposerMcpManagedLoginBranding"
+        Condition: "LocalCondCreateAgentComposerMcpManagedLoginBranding"
+  LocalCondCreateAgentComposerRelayManagedLoginBranding:
+    Fn::And:
+      -
+        Condition: "CondCreateAgentComposerRelayManagedLoginBranding"
+      -
+        Fn::Not:
+          -
+            Condition: "DeferredDomain"
   AgentComposerRelayManagedLoginBrandingTemplateEnabledCondition:
     Fn::And:
       -
         Condition: "TemplateEnabled"
       -
-        Condition: "CondCreateAgentComposerRelayManagedLoginBranding"
+        Condition: "LocalCondCreateAgentComposerRelayManagedLoginBranding"
   IdentityPoolTemplateEnabledCondition:
     Fn::And:
       -
@@ -1493,12 +1535,20 @@ Conditions:
         Condition: "TemplateEnabled"
       -
         Condition: "CondRegisterAlias"
+  LocalAlias:
+    Fn::And:
+      -
+        Condition: "CondRegisterAlias"
+      -
+        Fn::Not:
+          -
+            Condition: "DeferredDomain"
   Route53AliasRecordTemplateEnabledCondition:
     Fn::And:
       -
         Condition: "TemplateEnabled"
       -
-        Condition: "CondRegisterAlias"
+        Condition: "LocalAlias"
   SesIdentityManagerTemplateEnabledCondition:
     Fn::And:
       -
@@ -1607,18 +1657,44 @@ Conditions:
         Condition: "TemplateEnabled"
       -
         Condition: "CondAttachCustomEmailSender"
+  ForwardLoginZone:
+    Fn::And:
+      -
+        Condition: "DeferredDomain"
+      -
+        Condition: "CondRegisterAlias"
+  ForwardLoginMcpClient:
+    Fn::And:
+      -
+        Condition: "DeferredDomain"
+      -
+        Condition: "CondCreateAgentComposerMcpManagedLoginBranding"
+  ForwardLoginRelayClient:
+    Fn::And:
+      -
+        Condition: "DeferredDomain"
+      -
+        Condition: "CondCreateAgentComposerRelayManagedLoginBranding"
   OutputUserPoolDomainTemplateEnabledCondition:
     Fn::And:
       -
         Condition: "TemplateEnabled"
       -
         Condition: "CondCreateDomain"
+  LocalAliasTarget:
+    Fn::And:
+      -
+        Condition: "CondRegisterAlias"
+      -
+        Fn::Not:
+          -
+            Condition: "DeferredDomain"
   OutputUserPoolDomainAliasTargetTemplateEnabledCondition:
     Fn::And:
       -
         Condition: "TemplateEnabled"
       -
-        Condition: "CondRegisterAlias"
+        Condition: "LocalAliasTarget"
   OutputEmailTemplateBucketNameTemplateEnabledCondition:
     Fn::And:
       -
@@ -3714,6 +3790,8 @@ Resources:
         Ref: "UserPoolCustomDomainSubdomain"
       CognitoDomain:
         Ref: "UserPoolCustomDomainSubdomain"
+    DependsOn:
+      - "UserPoolDomain"
     Condition: "Route53AliasRecordTemplateEnabledCondition"
   SesIdentityManager:
     Type: "Custom::EnsureSesIdentity"
@@ -4635,6 +4713,48 @@ Outputs:
           Ref: "IdentityDeploymentId"
         -
           Ref: "AWS::StackId"
+  LoginHost:
+    Description: "Optional Cognito login setting for the Guardian wrapper."
+    Value:
+      Fn::If:
+        - "DeferredDomain"
+        -
+          Ref: "UserPoolCustomDomainSubdomain"
+        - ""
+  LoginCertificate:
+    Description: "Optional Cognito login setting for the Guardian wrapper."
+    Value:
+      Fn::If:
+        - "DeferredDomain"
+        -
+          Ref: "UserPoolCustomDomainCertArn"
+        - ""
+  LoginZone:
+    Description: "Optional Cognito login setting for the Guardian wrapper."
+    Value:
+      Fn::If:
+        - "ForwardLoginZone"
+        -
+          Fn::GetAtt:
+            - "HostedZoneLookup"
+            - "HostedZoneId"
+        - ""
+  LoginMcpClient:
+    Description: "Optional Cognito login setting for the Guardian wrapper."
+    Value:
+      Fn::If:
+        - "ForwardLoginMcpClient"
+        -
+          Ref: "AgentComposerMcpOAuthClient"
+        - ""
+  LoginRelayClient:
+    Description: "Optional Cognito login setting for the Guardian wrapper."
+    Value:
+      Fn::If:
+        - "ForwardLoginRelayClient"
+        -
+          Ref: "AgentComposerRelayOAuthClient"
+        - ""
   UserPoolId:
     Description: "Cognito User Pool ID."
     Value:
