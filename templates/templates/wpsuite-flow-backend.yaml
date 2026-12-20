@@ -45,7 +45,7 @@ Parameters:
     Description: "Create Flow backend resources in this nested stack."
   TemplateVersion:
     Type: "String"
-    Default: "v1.1.48"
+    Default: "v1.1.49-dev"
     Description: "Immutable WP Suite deployment template version."
   ArtifactRootPrefix:
     Type: "String"
@@ -325,6 +325,15 @@ Parameters:
     AllowedPattern: "^$|^[A-Z0-9]{10,32}$"
     ConstraintDescription: "Must be a valid hosted zone ID or empty."
     Description: "Route53 hosted zone ID (optional, auto-discovered when empty)"
+  LambdaReservationMode:
+    Type: "String"
+    Default: "shared"
+    AllowedValues:
+      - "shared"
+      - "flow"
+      - "commerce"
+      - "both"
+    Description: "Preserve dedicated Lambda concurrency for previously installed components."
 Mappings:
   WpSuiteMarketplace:
     DeploymentAccess:
@@ -928,6 +937,18 @@ Conditions:
         Condition: "TemplateEnabled"
       -
         Condition: "CreateKmsKey"
+  PreserveLambdaReservation:
+    Fn::Or:
+      -
+        Fn::Equals:
+          -
+            Ref: "LambdaReservationMode"
+          - "flow"
+      -
+        Fn::Equals:
+          -
+            Ref: "LambdaReservationMode"
+          - "both"
   SubmissionRetentionCleanupErrorsAlarmTemplateEnabledCondition:
     Fn::And:
       -
@@ -4578,7 +4599,12 @@ Resources:
           Key: "aws-apn-id"
           Value:
             Ref: "PrmTagValue"
-      ReservedConcurrentExecutions: 5
+      ReservedConcurrentExecutions:
+        Fn::If:
+          - "PreserveLambdaReservation"
+          - 5
+          -
+            Ref: "AWS::NoValue"
     Condition: "TemplateEnabled"
   SubmissionRetentionCleanupEventSourceMapping:
     Type: "AWS::Lambda::EventSourceMapping"

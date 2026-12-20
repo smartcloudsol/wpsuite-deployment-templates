@@ -71,6 +71,15 @@ Parameters:
     Type: "String"
     Default: ""
     Description: "Forwarded WP Suite nested stack parameter LogRetentionDays."
+  LambdaReservationMode:
+    Type: "String"
+    Default: "shared"
+    AllowedValues:
+      - "shared"
+      - "flow"
+      - "commerce"
+      - "both"
+    Description: "Forwarded WP Suite nested stack parameter LambdaReservationMode."
   EnableDynamoDbPointInTimeRecovery:
     Type: "String"
     Default: "true"
@@ -336,6 +345,8 @@ Resources:
                     Ref: "WpSuiteDeploymentSecretArn"
             -
               Ref: "LogRetentionDays"
+        LambdaReservationMode:
+          Ref: "LambdaReservationMode"
         EnableDynamoDbPointInTimeRecovery:
           Fn::If:
             - "CondUseMarketplaceSecret"

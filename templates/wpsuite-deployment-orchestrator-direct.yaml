@@ -11,7 +11,7 @@ Parameters:
     Description: "Marketplace-provided bucket region that contains the reviewed WP Suite templates."
   MPS3KeyPrefix:
     Type: "String"
-    Default: "releases/v1.1.48/templates/templates"
+    Default: "releases/v1.1.49-dev/templates/templates"
     Description: "S3 key prefix for the reviewed WP Suite nested CloudFormation templates."
   WpSuiteDeploymentSecretArn:
     Type: "String"
@@ -41,11 +41,11 @@ Parameters:
     Description: "Expected buyer AWS account ID."
   WpSuiteSellerArtifactDeployerRoleArn:
     Type: "String"
-    Default: "arn:aws:iam::637423296378:role/wpsuite-prod-marketplace-artifact-deployer"
+    Default: "arn:aws:iam::637423296378:role/wpsuite-dev-eu-central-1-marketplace-artifact-deployer"
     Description: "WP Suite seller-side IAM role ARN that is allowed to assume the buyer artifact ingress role."
   WpSuiteBackendApiBaseUrl:
     Type: "String"
-    Default: "https://api.wpsuite.io/marketplace"
+    Default: "https://api-dev.wpsuite.io/marketplace"
     Description: "WP Suite Marketplace backend API base URL."
   DeployCognito:
     Type: "String"
@@ -1044,7 +1044,7 @@ Parameters:
   ExistingResourceNames:
     Type: "String"
     Default: "|||||||||||||||||||true|auto|nested"
-    AllowedPattern: "^[A-Za-z0-9-]{0,43}\\|[A-Za-z0-9-]{0,37}\\|[A-Za-z0-9-]{0,35}\\|[A-Za-z0-9-]{0,45}\\|[A-Za-z0-9-]{0,40}\\|[A-Za-z0-9-]{0,104}\\|[A-Za-z0-9-]{0,104}(\\|[A-Za-z0-9:/_.-]{0,512}){6}\\|(?:true|false|skip)?\\|[^|]{0,512}(\\|[A-Za-z0-9/_.-]{0,512}){2}\\|[A-Za-z0-9._-]{0,256}\\|(?:true|false)?(\\|(?:true|false))?(?:\\|(?:legacy|local|auto|keep|external))?(?:\\|(?:nested|inline|provider-[a-f0-9]{24}))?(?:\\|(?:guardian|pool))?$"
+    AllowedPattern: "^[A-Za-z0-9-]{0,43}\\|[A-Za-z0-9-]{0,37}\\|[A-Za-z0-9-]{0,35}\\|[A-Za-z0-9-]{0,45}\\|[A-Za-z0-9-]{0,40}\\|[A-Za-z0-9-]{0,104}\\|[A-Za-z0-9-]{0,104}(\\|[A-Za-z0-9:/_.-]{0,512}){6}\\|(?:true|false|skip)?\\|[^|]{0,512}(\\|[A-Za-z0-9/_.-]{0,512}){2}\\|[A-Za-z0-9._-]{0,256}\\|(?:true|false)?(\\|(?:true|false))?(?:\\|(?:legacy|local|auto|keep|external))?(?:\\|(?:nested|inline|provider-[a-f0-9]{24}))?(?:\\|(?:guardian|pool))?(?:\\|(?:shared|flow|commerce|both))?$"
     Description: "Existing resource names and dependency identifiers supplied for an in-place update."
     MaxLength: 4096
 Mappings:
@@ -1207,6 +1207,24 @@ Conditions:
                   - "|"
                   -
                     Ref: "ExistingResourceNames"
+          - ""
+  HasInstalledReservations:
+    Fn::Not:
+      -
+        Fn::Equals:
+          -
+            Fn::Select:
+              - 23
+              -
+                Fn::Split:
+                  - "|"
+                  -
+                    Fn::Join:
+                      - ""
+                      -
+                        -
+                          Ref: "ExistingResourceNames"
+                        - "|||||"
           - ""
   HasExistingSharedRecaptchaSecretParameterName:
     Fn::Not:
@@ -1962,7 +1980,7 @@ Resources:
         Ref: "WpSuiteDeploymentNonce"
       ExpectedAwsAccountId:
         Ref: "WpSuiteExpectedAwsAccountId"
-      TemplateVersion: "v1.1.48"
+      TemplateVersion: "v1.1.49-dev"
       RuntimeArtifactRevision: "mcp-admin-v1"
       RequireResolvedAppNames: "true"
       UseAnswersOAuth: "true"
@@ -1983,7 +2001,7 @@ Resources:
           -
             -
               Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-            - "v1.1.48/"
+            - "v1.1.49-dev/"
       StackArtifactPrefix:
         Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
       ArtifactIngressRoleArn:
@@ -2188,7 +2206,7 @@ Resources:
               Fn::GetAtt:
                 - "ArtifactStager"
                 - "TemplateVersion"
-            - "v1.1.48"
+            - "v1.1.49-dev"
         ArtifactBucketName:
           Ref: "DeploymentArtifactBucket"
         ArtifactRootPrefix:
@@ -2204,7 +2222,7 @@ Resources:
                 -
                   -
                     Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-                  - "v1.1.48/"
+                  - "v1.1.49-dev/"
         LogRetentionDays:
           Ref: "LogRetentionDays"
         Enabled:
@@ -2475,7 +2493,7 @@ Resources:
               Fn::GetAtt:
                 - "ArtifactStager"
                 - "TemplateVersion"
-            - "v1.1.48"
+            - "v1.1.49-dev"
         ArtifactBucketName:
           Ref: "DeploymentArtifactBucket"
         ArtifactRootPrefix:
@@ -2491,7 +2509,7 @@ Resources:
                 -
                   -
                     Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-                  - "v1.1.48/"
+                  - "v1.1.49-dev/"
         UserPoolId:
           Fn::If:
             - "HasExistingUserPoolId"
@@ -2541,6 +2559,23 @@ Resources:
                     - "ArtifactStager"
                     - "CommerceEnabled"
             - "false"
+        LambdaReservationMode:
+          Fn::If:
+            - "HasInstalledReservations"
+            -
+              Fn::Select:
+                - 23
+                -
+                  Fn::Split:
+                    - "|"
+                    -
+                      Fn::Join:
+                        - ""
+                        -
+                          -
+                            Ref: "ExistingResourceNames"
+                          - "|||||"
+            - "shared"
         McpBrokerRootStackId:
           Ref: "AWS::StackId"
         McpBrokerPrincipalArn:
@@ -2664,7 +2699,7 @@ Resources:
               Fn::GetAtt:
                 - "ArtifactStager"
                 - "TemplateVersion"
-            - "v1.1.48"
+            - "v1.1.49-dev"
         ArtifactBucketName:
           Ref: "DeploymentArtifactBucket"
         ArtifactRootPrefix:
@@ -2680,7 +2715,7 @@ Resources:
                 -
                   -
                     Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-                  - "v1.1.48/"
+                  - "v1.1.49-dev/"
         LogRetentionDays:
           Ref: "FlowLogRetentionDays"
         IntegrationEventBusName:
@@ -2719,6 +2754,23 @@ Resources:
           Fn::Sub: "${AWS::StackName}"
         Enabled:
           Ref: "DeployFlowBackend"
+        LambdaReservationMode:
+          Fn::If:
+            - "HasInstalledReservations"
+            -
+              Fn::Select:
+                - 23
+                -
+                  Fn::Split:
+                    - "|"
+                    -
+                      Fn::Join:
+                        - ""
+                        -
+                          -
+                            Ref: "ExistingResourceNames"
+                          - "|||||"
+            - "shared"
         UseResolvedAppName: "true"
         ResolvedAppName:
           Fn::If:
@@ -3000,7 +3052,7 @@ Resources:
               Fn::GetAtt:
                 - "ArtifactStager"
                 - "TemplateVersion"
-            - "v1.1.48"
+            - "v1.1.49-dev"
         ArtifactBucketName:
           Ref: "DeploymentArtifactBucket"
         ArtifactRootPrefix:
@@ -3016,7 +3068,7 @@ Resources:
                 -
                   -
                     Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-                  - "v1.1.48/"
+                  - "v1.1.49-dev/"
         LogRetentionDays:
           Ref: "LogRetentionDays"
         IntegrationEventBusName:
@@ -3455,7 +3507,7 @@ Resources:
               Fn::GetAtt:
                 - "ArtifactStager"
                 - "TemplateVersion"
-            - "v1.1.48"
+            - "v1.1.49-dev"
         ArtifactBucketName:
           Ref: "DeploymentArtifactBucket"
         ArtifactRootPrefix:
@@ -3471,7 +3523,7 @@ Resources:
                 -
                   -
                     Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-                  - "v1.1.48/"
+                  - "v1.1.49-dev/"
         LogRetentionDays:
           Ref: "StaticGuardianLogRetentionDays"
         PolicyTemplateUrl:
@@ -3760,7 +3812,7 @@ Resources:
               Fn::GetAtt:
                 - "ArtifactStager"
                 - "TemplateVersion"
-            - "v1.1.48"
+            - "v1.1.49-dev"
         LogRetentionDays:
           Ref: "LogRetentionDays"
         BackupSelectionTagValue:
@@ -3885,7 +3937,7 @@ Resources:
             Fn::GetAtt:
               - "ArtifactIngressRole"
               - "Arn"
-          templateVersion: "v1.1.48"
+          templateVersion: "v1.1.49-dev"
           deploymentControlProtocolVersion: "2"
         cognito:
           deployed:
@@ -4268,6 +4320,24 @@ Outputs:
           Fn::GetAtt:
             - "ArtifactStager"
             - "LoginDomainOwner"
+  LambdaReservationMode:
+    Value:
+      Fn::If:
+        - "HasInstalledReservations"
+        -
+          Fn::Select:
+            - 23
+            -
+              Fn::Split:
+                - "|"
+                -
+                  Fn::Join:
+                    - ""
+                    -
+                      -
+                        Ref: "ExistingResourceNames"
+                      - "|||||"
+        - "shared"
   CommerceApiUrl:
     Description: "Commerce API URL, empty when disabled."
     Value:

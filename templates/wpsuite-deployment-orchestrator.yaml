@@ -11,7 +11,7 @@ Parameters:
     Description: "Marketplace-provided bucket region that contains the reviewed WP Suite templates."
   MPS3KeyPrefix:
     Type: "String"
-    Default: "releases/v1.1.48/templates/templates"
+    Default: "releases/v1.1.49-dev/templates/templates"
     Description: "S3 key prefix for the reviewed WP Suite nested CloudFormation templates."
   WpSuiteDeploymentSecretArn:
     Type: "String"
@@ -196,7 +196,7 @@ Resources:
           -
             Effect: "Allow"
             Principal:
-              AWS: "arn:aws:iam::637423296378:role/wpsuite-prod-foundation-marketplace-artifact-deployer"
+              AWS: "arn:aws:iam::637423296378:role/wpsuite-dev-eu-central-1-marketplace-artifact-deployer"
             Action: "sts:AssumeRole"
             Condition:
               StringEquals:
@@ -530,14 +530,14 @@ Resources:
           - "Arn"
       ConfigurationSecretArn:
         Ref: "MarketplaceConfigurationSecret"
-      BackendStageArtifactUrl: "https://api.wpsuite.io/marketplace/deployment/stage-artifact"
+      BackendStageArtifactUrl: "https://api-dev.wpsuite.io/marketplace/deployment/stage-artifact"
       DeploymentContextMode: "marketplace_secret"
       DeploymentSecretArn:
         Ref: "WpSuiteDeploymentSecretArn"
       DeploymentId: ""
       DeploymentNonce: ""
       ExpectedAwsAccountId: ""
-      TemplateVersion: "v1.1.48"
+      TemplateVersion: "v1.1.49-dev"
       RuntimeArtifactRevision: "mcp-admin-v1"
       RequireResolvedAppNames: "true"
       UseAnswersOAuth: "true"
@@ -558,7 +558,7 @@ Resources:
           -
             -
               Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-            - "v1.1.48/"
+            - "v1.1.49-dev/"
       StackArtifactPrefix:
         Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
       ArtifactIngressRoleArn:
@@ -923,6 +923,7 @@ Resources:
           Fn::GetAtt:
             - "ArtifactStager"
             - "CommerceEnabled"
+        LambdaReservationMode: "shared"
         McpBrokerRootStackId:
           Ref: "AWS::StackId"
         McpBrokerPrincipalArn:
@@ -1061,6 +1062,7 @@ Resources:
         BackupSelectionTagValue:
           Fn::Sub: "${AWS::StackName}"
         Enabled: "false"
+        LambdaReservationMode: "shared"
         UseResolvedAppName: "true"
         ResolvedAppName:
           Fn::GetAtt:
@@ -1648,7 +1650,7 @@ Resources:
         Fn::GetAtt:
           - "DeploymentOutputReporterFunction"
           - "Arn"
-      BackendApiBaseUrl: "https://api.wpsuite.io/marketplace"
+      BackendApiBaseUrl: "https://api-dev.wpsuite.io/marketplace"
       DeploymentContextMode: "marketplace_secret"
       DeploymentSecretArn:
         Ref: "WpSuiteDeploymentSecretArn"
@@ -1671,7 +1673,7 @@ Resources:
             Fn::GetAtt:
               - "ArtifactIngressRole"
               - "Arn"
-          templateVersion: "v1.1.48"
+          templateVersion: "v1.1.49-dev"
           deploymentControlProtocolVersion: "2"
         cognito:
           deployed: "false"
@@ -1976,6 +1978,8 @@ Outputs:
       Fn::GetAtt:
         - "ArtifactStager"
         - "LoginDomainOwner"
+  LambdaReservationMode:
+    Value: "shared"
   CommerceApiUrl:
     Description: "Commerce API URL, empty when disabled."
     Value:
