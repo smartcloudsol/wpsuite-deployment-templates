@@ -273,6 +273,22 @@ Parameters:
     Type: "String"
     Default: ""
     Description: "Forwarded WP Suite nested stack parameter ConfigPrefix."
+  EmailIntakeSesBucketName:
+    Type: "String"
+    Default: ""
+    Description: "Forwarded WP Suite nested stack parameter EmailIntakeSesBucketName."
+  EmailIntakeSesPrefix:
+    Type: "String"
+    Default: ""
+    Description: "Forwarded WP Suite nested stack parameter EmailIntakeSesPrefix."
+  EmailIntakeAccountId:
+    Type: "String"
+    Default: ""
+    Description: "Forwarded WP Suite nested stack parameter EmailIntakeAccountId."
+  EmailIntakeSiteId:
+    Type: "String"
+    Default: ""
+    Description: "Forwarded WP Suite nested stack parameter EmailIntakeSiteId."
   FlowAttachmentBucketName:
     Type: "String"
     Default: ""
@@ -874,6 +890,14 @@ Resources:
                     Ref: "WpSuiteDeploymentSecretArn"
             -
               Ref: "ConfigPrefix"
+        EmailIntakeSesBucketName:
+          Ref: "EmailIntakeSesBucketName"
+        EmailIntakeSesPrefix:
+          Ref: "EmailIntakeSesPrefix"
+        EmailIntakeAccountId:
+          Ref: "EmailIntakeAccountId"
+        EmailIntakeSiteId:
+          Ref: "EmailIntakeSiteId"
         FlowAttachmentBucketName:
           Ref: "FlowAttachmentBucketName"
         FlowAttachmentPrefix:

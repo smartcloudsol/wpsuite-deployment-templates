@@ -93,7 +93,7 @@ Parameters:
     Description: "Category path rollout. Use ready only after all producers reconcile and Knowledge Base ingestion completes."
   TemplateVersion:
     Type: "String"
-    Default: "v1.1.50"
+    Default: "v1.1.51"
     Description: "Immutable WP Suite deployment template version."
   RuntimeArtifactRevision:
     Type: "String"
@@ -730,6 +730,20 @@ Conditions:
         Condition: "HasEmailIntakeSesBucketName"
       -
         Condition: "HasEmailIntakeSesPrefix"
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "EmailIntakeAccountId"
+              - ""
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Ref: "EmailIntakeSiteId"
+              - ""
   HasFlowAttachmentBucketName:
     Fn::Not:
       -
@@ -1361,7 +1375,7 @@ Conditions:
       -
         Condition: "TemplateEnabled"
       -
-        Condition: "HasEmailIntakeSesBucketName"
+        Condition: "HasEmailIntakeSesAccessConfig"
   CustomResourceManagerLocalRecaptchaKmsPolicyTemplateEnabledCondition:
     Fn::And:
       -
@@ -6927,6 +6941,10 @@ Resources:
             Effect: "Allow"
             Action:
               - "s3:GetObject"
+            Condition:
+              StringEquals:
+                s3:ResourceAccount:
+                  Ref: "AWS::AccountId"
             Resource:
               Fn::Sub: "arn:${AWS::Partition}:s3:::${EmailIntakeSesBucketName}/${EmailIntakeSesPrefix}*"
     Condition: "AiEmailIntakeSesBucketAccessPolicyTemplateEnabledCondition"
