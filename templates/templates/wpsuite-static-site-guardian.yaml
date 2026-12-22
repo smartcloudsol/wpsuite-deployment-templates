@@ -27,7 +27,7 @@ Parameters:
     Description: "Create Static Site Guardian resources in this nested stack."
   TemplateVersion:
     Type: "String"
-    Default: "v1.1.53"
+    Default: "v1.1.54"
     Description: "Immutable WP Suite deployment template version."
   ArtifactRootPrefix:
     Type: "String"
@@ -81,7 +81,7 @@ Parameters:
   HomepageLocaleRoutes:
     Type: "String"
     Default: "{}"
-    Description: "JSON locale routes with optional $spaPaths and exact default-behavior $redirects."
+    Description: "JSON locale routes with optional $countries, $spaPaths and exact default-behavior $redirects."
     MaxLength: 2048
   HomepageLocaleCookieName:
     Type: "String"
@@ -844,6 +844,29 @@ Conditions:
     Fn::Not:
       -
         Condition: "UseManagedPublicCachePolicy"
+  RouteByCountry:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Fn::Equals:
+          -
+            Ref: "EnableHomepageLocaleRouting"
+          - "true"
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Fn::Select:
+                  - 0
+                  -
+                    Fn::Split:
+                      - "\"$countries\""
+                      -
+                        Ref: "HomepageLocaleRoutes"
+              -
+                Ref: "HomepageLocaleRoutes"
   UseOneDayPublicCache:
     Fn::Equals:
       -
@@ -2596,6 +2619,12 @@ Conditions:
         Condition: "TemplateEnabled"
       -
         Condition: "UseLocalFixedPolicy"
+  CountryOriginPolicyTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "RouteByCountry"
   WpsuiteAssetResponseHeadersPolicyTemplateEnabledCondition:
     Fn::And:
       -
@@ -3424,6 +3453,24 @@ Resources:
           QueryStringsConfig:
             QueryStringBehavior: "none"
     Condition: "PublicSiteCachePolicyTemplateEnabledCondition"
+  CountryOriginPolicy:
+    Type: "AWS::CloudFront::OriginRequestPolicy"
+    Properties:
+      OriginRequestPolicyConfig:
+        Name:
+          Fn::Sub: "${AppName}-homepage-country"
+        CookiesConfig:
+          CookieBehavior: "none"
+        QueryStringsConfig:
+          QueryStringBehavior: "none"
+        HeadersConfig:
+          HeaderBehavior: "whitelist"
+          Headers:
+            - "Origin"
+            - "Access-Control-Request-Headers"
+            - "Access-Control-Request-Method"
+            - "CloudFront-Viewer-Country"
+    Condition: "CountryOriginPolicyTemplateEnabledCondition"
   WpsuiteAssetResponseHeadersPolicy:
     Type: "AWS::CloudFront::ResponseHeadersPolicy"
     Properties:
@@ -4491,7 +4538,12 @@ Resources:
                           - "PublicSiteCachePolicy"
                       -
                         Ref: "PublicSiteCachePolicy"
-          OriginRequestPolicyId: "88a5eaf4-2fd4-4709-b370-b4c650ea3fcf"
+          OriginRequestPolicyId:
+            Fn::If:
+              - "RouteByCountry"
+              -
+                Ref: "CountryOriginPolicy"
+              - "88a5eaf4-2fd4-4709-b370-b4c650ea3fcf"
           Compress: true
           FunctionAssociations:
             -
