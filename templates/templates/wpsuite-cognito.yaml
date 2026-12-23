@@ -22,7 +22,7 @@ Parameters:
     Description: "Create Cognito resources in this nested stack. When false, only existing identity outputs are exposed."
   TemplateVersion:
     Type: "String"
-    Default: "v1.1.54"
+    Default: "v1.1.55-dev"
     Description: "Immutable WP Suite deployment template version."
   ArtifactRootPrefix:
     Type: "String"
@@ -1373,6 +1373,35 @@ Conditions:
           -
             Ref: "IdentityClaimsClientIds"
           - ""
+  CondWpSuiteDevMcp:
+    Fn::And:
+      -
+        Condition: "CondApiWafIpAllowlist"
+      -
+        Fn::Equals:
+          -
+            Ref: "AWS::AccountId"
+          - "637423296378"
+      -
+        Fn::Equals:
+          -
+            Ref: "AWS::Region"
+          - "eu-central-1"
+      -
+        Fn::Equals:
+          -
+            Ref: "IdentityEnvironment"
+          - "dev"
+      -
+        Fn::Equals:
+          -
+            Ref: "SharedApiResourcePrefix"
+          - "WPSuiteDeploymentAccess-dev"
+      -
+        Fn::Equals:
+          -
+            Ref: "IdentityDeploymentId"
+          - "arn:aws:cloudformation:eu-central-1:637423296378:stack/WPSuiteDeploymentAccess/bd5e4910-7bc6-11f1-a634-06d6a7475831"
   CustomSenderKmsKeyTemplateEnabledCondition:
     Fn::And:
       -
@@ -2254,6 +2283,177 @@ Resources:
                             Ref: "SharedApiResourcePrefix"
                           -
                             Ref: "AppName"
+        -
+          Fn::If:
+            - "CondWpSuiteDevMcp"
+            -
+              Name: "AllowPublicAnswersMcp"
+              Priority: 1000
+              Statement:
+                AndStatement:
+                  Statements:
+                    -
+                      ByteMatchStatement:
+                        FieldToMatch:
+                          SingleHeader:
+                            Name: "host"
+                        SearchString: "ai-dev.wpsuite.io"
+                        PositionalConstraint: "EXACTLY"
+                        TextTransformations:
+                          -
+                            Priority: 0
+                            Type: "LOWERCASE"
+                    -
+                      ByteMatchStatement:
+                        FieldToMatch:
+                          UriPath: {}
+                        SearchString: "/external/answers/public/mcp"
+                        PositionalConstraint: "EXACTLY"
+                        TextTransformations:
+                          -
+                            Priority: 0
+                            Type: "NONE"
+                    -
+                      ByteMatchStatement:
+                        FieldToMatch:
+                          Method: {}
+                        SearchString: "POST"
+                        PositionalConstraint: "EXACTLY"
+                        TextTransformations:
+                          -
+                            Priority: 0
+                            Type: "NONE"
+              Action:
+                Allow: {}
+              VisibilityConfig:
+                SampledRequestsEnabled: false
+                CloudWatchMetricsEnabled: true
+                MetricName: "WPSuiteDeploymentAccess-dev-api-public-answers-mcp"
+            -
+              Ref: "AWS::NoValue"
+        -
+          Fn::If:
+            - "CondWpSuiteDevMcp"
+            -
+              Name: "AllowFoundationMcpDev"
+              Priority: 1010
+              Statement:
+                AndStatement:
+                  Statements:
+                    -
+                      ByteMatchStatement:
+                        FieldToMatch:
+                          SingleHeader:
+                            Name: "host"
+                        SearchString: "api-dev.wpsuite.io"
+                        PositionalConstraint: "EXACTLY"
+                        TextTransformations:
+                          -
+                            Priority: 0
+                            Type: "LOWERCASE"
+                    -
+                      OrStatement:
+                        Statements:
+                          -
+                            AndStatement:
+                              Statements:
+                                -
+                                  ByteMatchStatement:
+                                    FieldToMatch:
+                                      Method: {}
+                                    SearchString: "POST"
+                                    PositionalConstraint: "EXACTLY"
+                                    TextTransformations:
+                                      -
+                                        Priority: 0
+                                        Type: "NONE"
+                                -
+                                  OrStatement:
+                                    Statements:
+                                      -
+                                        ByteMatchStatement:
+                                          FieldToMatch:
+                                            UriPath: {}
+                                          SearchString: "/mcp"
+                                          PositionalConstraint: "EXACTLY"
+                                          TextTransformations:
+                                            -
+                                              Priority: 0
+                                              Type: "NONE"
+                                      -
+                                        ByteMatchStatement:
+                                          FieldToMatch:
+                                            UriPath: {}
+                                          SearchString: "/mcp/register"
+                                          PositionalConstraint: "EXACTLY"
+                                          TextTransformations:
+                                            -
+                                              Priority: 0
+                                              Type: "NONE"
+                                      -
+                                        ByteMatchStatement:
+                                          FieldToMatch:
+                                            UriPath: {}
+                                          SearchString: "/mcp/token"
+                                          PositionalConstraint: "EXACTLY"
+                                          TextTransformations:
+                                            -
+                                              Priority: 0
+                                              Type: "NONE"
+                                      -
+                                        ByteMatchStatement:
+                                          FieldToMatch:
+                                            UriPath: {}
+                                          SearchString: "/mcp/revoke"
+                                          PositionalConstraint: "EXACTLY"
+                                          TextTransformations:
+                                            -
+                                              Priority: 0
+                                              Type: "NONE"
+                          -
+                            AndStatement:
+                              Statements:
+                                -
+                                  ByteMatchStatement:
+                                    FieldToMatch:
+                                      Method: {}
+                                    SearchString: "GET"
+                                    PositionalConstraint: "EXACTLY"
+                                    TextTransformations:
+                                      -
+                                        Priority: 0
+                                        Type: "NONE"
+                                -
+                                  OrStatement:
+                                    Statements:
+                                      -
+                                        ByteMatchStatement:
+                                          FieldToMatch:
+                                            UriPath: {}
+                                          SearchString: "/.well-known/oauth-protected-resource/mcp"
+                                          PositionalConstraint: "EXACTLY"
+                                          TextTransformations:
+                                            -
+                                              Priority: 0
+                                              Type: "NONE"
+                                      -
+                                        ByteMatchStatement:
+                                          FieldToMatch:
+                                            UriPath: {}
+                                          SearchString: "/.well-known/oauth-authorization-server"
+                                          PositionalConstraint: "EXACTLY"
+                                          TextTransformations:
+                                            -
+                                              Priority: 0
+                                              Type: "NONE"
+              Action:
+                Allow: {}
+              VisibilityConfig:
+                SampledRequestsEnabled: false
+                CloudWatchMetricsEnabled: true
+                MetricName: "WPSuiteDeploymentAccess-dev-api-foundation-mcp"
+            -
+              Ref: "AWS::NoValue"
       Tags:
         -
           Key: "aws-apn-id"
