@@ -11,7 +11,7 @@ Parameters:
     Description: "Marketplace-provided bucket region that contains the reviewed WP Suite templates."
   MPS3KeyPrefix:
     Type: "String"
-    Default: "releases/v1.1.55/templates/templates"
+    Default: "releases/v1.1.56/templates/templates"
     Description: "S3 key prefix for the reviewed WP Suite nested CloudFormation templates."
   WpSuiteDeploymentSecretArn:
     Type: "String"
@@ -537,7 +537,7 @@ Resources:
       DeploymentId: ""
       DeploymentNonce: ""
       ExpectedAwsAccountId: ""
-      TemplateVersion: "v1.1.55"
+      TemplateVersion: "v1.1.56"
       RuntimeArtifactRevision: "mcp-admin-v1"
       RequireResolvedAppNames: "true"
       UseEmailIntake: "true"
@@ -559,7 +559,7 @@ Resources:
           -
             -
               Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-            - "v1.1.55/"
+            - "v1.1.56/"
       StackArtifactPrefix:
         Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
       ArtifactIngressRoleArn:
@@ -723,7 +723,7 @@ Resources:
     Properties:
       Name:
         Fn::Sub: "${AWS::StackName}-artifact-gc"
-      ScheduleExpression: "rate(1 minute)"
+      ScheduleExpression: "rate(15 minutes)"
       State: "ENABLED"
       Targets:
         -
@@ -1714,7 +1714,7 @@ Resources:
             Fn::GetAtt:
               - "ArtifactIngressRole"
               - "Arn"
-          templateVersion: "v1.1.55"
+          templateVersion: "v1.1.56"
           deploymentControlProtocolVersion: "2"
         cognito:
           deployed: "false"
