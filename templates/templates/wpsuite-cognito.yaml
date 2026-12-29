@@ -22,7 +22,7 @@ Parameters:
     Description: "Create Cognito resources in this nested stack. When false, only existing identity outputs are exposed."
   TemplateVersion:
     Type: "String"
-    Default: "v1.1.61"
+    Default: "v1.1.62"
     Description: "Immutable WP Suite deployment template version."
   ArtifactRootPrefix:
     Type: "String"
@@ -65,7 +65,7 @@ Parameters:
   SocialSignIn:
     Type: "String"
     Default: ""
-    AllowedPattern: "^(?:|v1[|]v2[567][.]0(?:[|](?:off[|][|]|(?:hold|web)[|]wpsuite/social/[A-Za-z0-9_./-]{1,128}-[A-Za-z0-9]{6}[|][a-zA-Z0-9-]{32,64})){4})$"
+    AllowedPattern: "^(?:|v[12][|]v2[567][.]0(?:[|](?:off[|][|]|(?:hold|web)[|]wpsuite/social/[A-Za-z0-9_./-]{1,128}-[A-Za-z0-9]{6}[|][a-zA-Z0-9-]{32,64})){4})$"
     Description: "Pinned buyer Secrets Manager references for linked social identities. Empty leaves social sign-in disabled."
     MaxLength: 1024
   TokenValidityConfig:
@@ -1683,6 +1683,56 @@ Conditions:
         Condition: "TemplateEnabled"
       -
         Condition: "CondCreateUserPool"
+  EnableAccountLink:
+    Fn::And:
+      -
+        Condition: "CondCreateUserPool"
+      -
+        Fn::Equals:
+          -
+            Fn::Select:
+              - 0
+              -
+                Fn::Split:
+                  - "|"
+                  -
+                    Fn::Join:
+                      - ""
+                      -
+                        -
+                          Ref: "SocialSignIn"
+                        - "||||||||||||||"
+          - "v2"
+  AccountLinkTransactionsTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "EnableAccountLink"
+  AccountLinkRoleTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "EnableAccountLink"
+  AccountLinkFunctionTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "EnableAccountLink"
+  AccountLinkApiTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "EnableAccountLink"
+  AccountLinkInvokeTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "EnableAccountLink"
   AgentComposerMcpResourceServerTemplateEnabledCondition:
     Fn::And:
       -
@@ -3577,6 +3627,262 @@ Resources:
         - "ALLOW_REFRESH_TOKEN_AUTH"
         - "ALLOW_USER_AUTH"
     Condition: "UserPoolClientTemplateEnabledCondition"
+  AccountLinkTransactions:
+    Type: "AWS::DynamoDB::Table"
+    Properties:
+      TableName:
+        Fn::Sub: "wpsuite-link-${UserPool}"
+      BillingMode: "PAY_PER_REQUEST"
+      AttributeDefinitions:
+        -
+          AttributeName: "id"
+          AttributeType: "S"
+      KeySchema:
+        -
+          AttributeName: "id"
+          KeyType: "HASH"
+      TimeToLiveSpecification:
+        AttributeName: "expires"
+        Enabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+        RecoveryPeriodInDays: 1
+      Tags:
+        -
+          Key: "aws-apn-id"
+          Value:
+            Ref: "PrmTagValue"
+    Condition: "AccountLinkTransactionsTemplateEnabledCondition"
+  AccountLinkRole:
+    Type: "AWS::IAM::Role"
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          -
+            Effect: "Allow"
+            Principal:
+              Service: "lambda.amazonaws.com"
+            Action: "sts:AssumeRole"
+      Policies:
+        -
+          PolicyName: "AccountLinkRolePolicy"
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              -
+                Effect: "Allow"
+                Action:
+                  - "cognito-idp:AdminGetUser"
+                  - "cognito-idp:AdminLinkProviderForUser"
+                  - "cognito-idp:AdminDisableProviderForUser"
+                  - "cognito-idp:AdminUserGlobalSignOut"
+                Resource:
+                  Fn::GetAtt:
+                    - "UserPool"
+                    - "Arn"
+              -
+                Effect: "Allow"
+                Action:
+                  - "dynamodb:GetItem"
+                  - "dynamodb:PutItem"
+                  - "dynamodb:DeleteItem"
+                Resource:
+                  Fn::GetAtt:
+                    - "AccountLinkTransactions"
+                    - "Arn"
+              -
+                Fn::If:
+                  - "ManageGoogle"
+                  -
+                    Effect: "Allow"
+                    Action:
+                      - "secretsmanager:GetSecretValue"
+                    Resource:
+                      Fn::Join:
+                        - ""
+                        -
+                          -
+                            Fn::Sub: "arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:"
+                          -
+                            Fn::Select:
+                              - 3
+                              -
+                                Fn::Split:
+                                  - "|"
+                                  -
+                                    Fn::Join:
+                                      - ""
+                                      -
+                                        -
+                                          Ref: "SocialSignIn"
+                                        - "||||||||||||||"
+                  -
+                    Ref: "AWS::NoValue"
+              -
+                Fn::If:
+                  - "ManageFacebook"
+                  -
+                    Effect: "Allow"
+                    Action:
+                      - "secretsmanager:GetSecretValue"
+                    Resource:
+                      Fn::Join:
+                        - ""
+                        -
+                          -
+                            Fn::Sub: "arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:"
+                          -
+                            Fn::Select:
+                              - 6
+                              -
+                                Fn::Split:
+                                  - "|"
+                                  -
+                                    Fn::Join:
+                                      - ""
+                                      -
+                                        -
+                                          Ref: "SocialSignIn"
+                                        - "||||||||||||||"
+                  -
+                    Ref: "AWS::NoValue"
+              -
+                Fn::If:
+                  - "ManageSignInWithApple"
+                  -
+                    Effect: "Allow"
+                    Action:
+                      - "secretsmanager:GetSecretValue"
+                    Resource:
+                      Fn::Join:
+                        - ""
+                        -
+                          -
+                            Fn::Sub: "arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:"
+                          -
+                            Fn::Select:
+                              - 9
+                              -
+                                Fn::Split:
+                                  - "|"
+                                  -
+                                    Fn::Join:
+                                      - ""
+                                      -
+                                        -
+                                          Ref: "SocialSignIn"
+                                        - "||||||||||||||"
+                  -
+                    Ref: "AWS::NoValue"
+              -
+                Fn::If:
+                  - "ManageLoginWithAmazon"
+                  -
+                    Effect: "Allow"
+                    Action:
+                      - "secretsmanager:GetSecretValue"
+                    Resource:
+                      Fn::Join:
+                        - ""
+                        -
+                          -
+                            Fn::Sub: "arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:"
+                          -
+                            Fn::Select:
+                              - 12
+                              -
+                                Fn::Split:
+                                  - "|"
+                                  -
+                                    Fn::Join:
+                                      - ""
+                                      -
+                                        -
+                                          Ref: "SocialSignIn"
+                                        - "||||||||||||||"
+                  -
+                    Ref: "AWS::NoValue"
+      Tags:
+        -
+          Key: "aws-apn-id"
+          Value:
+            Ref: "PrmTagValue"
+      RoleName:
+        Fn::Sub: "wpsuite-link-${UserPool}"
+    Condition: "AccountLinkRoleTemplateEnabledCondition"
+  AccountLinkFunction:
+    Type: "AWS::Lambda::Function"
+    Properties:
+      FunctionName:
+        Fn::Sub: "wpsuite-link-${UserPool}"
+      Code:
+        S3Bucket:
+          Ref: "ArtifactBucketName"
+        S3Key:
+          Fn::Join:
+            - ""
+            -
+              -
+                Ref: "ArtifactRootPrefix"
+              - "wpsuite-cognito/functions/account-link.zip"
+      Handler: "index.handler"
+      Runtime: "nodejs26.x"
+      Timeout: 25
+      MemorySize: 256
+      Architectures:
+        - "x86_64"
+      Role:
+        Fn::GetAtt:
+          - "AccountLinkRole"
+          - "Arn"
+      Environment:
+        Variables:
+          AWS_PARTITION:
+            Ref: "AWS::Partition"
+          AWS_ACCOUNT_ID:
+            Ref: "AWS::AccountId"
+          WPSUITE_MARKETPLACE_DEPLOYMENT_PRODUCT_CODE: "5d8wq5hg1d54kb933ntenntiu"
+          AWS_SDK_UA_APP_ID: "APN_1.1/pc_5d8wq5hg1d54kb933ntenntiu$"
+          POOL:
+            Ref: "UserPool"
+          CLIENT:
+            Ref: "UserPoolClient"
+          TABLE:
+            Ref: "AccountLinkTransactions"
+          WIRE:
+            Ref: "SocialSignIn"
+          RETURN_TO:
+            Ref: "PostLoginRedirectUrl"
+      Tags:
+        -
+          Key: "aws-apn-id"
+          Value:
+            Ref: "PrmTagValue"
+    Condition: "AccountLinkFunctionTemplateEnabledCondition"
+  AccountLinkApi:
+    Type: "AWS::ApiGatewayV2::Api"
+    Properties:
+      ProtocolType: "HTTP"
+      Name:
+        Fn::Sub: "wpsuite-link-${UserPool}"
+      Target:
+        Fn::GetAtt:
+          - "AccountLinkFunction"
+          - "Arn"
+    Condition: "AccountLinkApiTemplateEnabledCondition"
+  AccountLinkInvoke:
+    Type: "AWS::Lambda::Permission"
+    Properties:
+      Action: "lambda:InvokeFunction"
+      FunctionName:
+        Ref: "AccountLinkFunction"
+      Principal: "apigateway.amazonaws.com"
+      SourceAccount:
+        Ref: "AWS::AccountId"
+      SourceArn:
+        Fn::Sub: "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${AccountLinkApi}/*"
+    Condition: "AccountLinkInvokeTemplateEnabledCondition"
   AgentComposerMcpResourceServer:
     Type: "AWS::Cognito::UserPoolResourceServer"
     Properties:
@@ -5602,6 +5908,16 @@ Outputs:
                 Ref: "SocialLoginWithAmazon"
               -
                 Ref: "AWS::NoValue"
+  CognitoAccountLinkApi:
+    Description: "Account linking API. Register /callback/<provider> separately."
+    Value:
+      Fn::If:
+        - "EnableAccountLink"
+        -
+          Fn::GetAtt:
+            - "AccountLinkApi"
+            - "ApiEndpoint"
+        - ""
   TemplateVersion:
     Description: "Template version used for this nested stack."
     Value:

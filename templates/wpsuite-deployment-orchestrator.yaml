@@ -11,7 +11,7 @@ Parameters:
     Description: "Marketplace-provided bucket region that contains the reviewed WP Suite templates."
   MPS3KeyPrefix:
     Type: "String"
-    Default: "releases/v1.1.61/templates/templates"
+    Default: "releases/v1.1.62/templates/templates"
     Description: "S3 key prefix for the reviewed WP Suite nested CloudFormation templates."
   WpSuiteDeploymentSecretArn:
     Type: "String"
@@ -537,7 +537,7 @@ Resources:
       DeploymentId: ""
       DeploymentNonce: ""
       ExpectedAwsAccountId: ""
-      TemplateVersion: "v1.1.61"
+      TemplateVersion: "v1.1.62"
       RuntimeArtifactRevision: "mcp-admin-v1"
       RequireResolvedAppNames: "true"
       UseEmailIntake: "true"
@@ -559,7 +559,7 @@ Resources:
           -
             -
               Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-            - "v1.1.61/"
+            - "v1.1.62/"
       StackArtifactPrefix:
         Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
       ArtifactIngressRoleArn:
@@ -1718,7 +1718,7 @@ Resources:
             Fn::GetAtt:
               - "ArtifactIngressRole"
               - "Arn"
-          templateVersion: "v1.1.61"
+          templateVersion: "v1.1.62"
           deploymentControlProtocolVersion: "2"
         cognito:
           deployed: "false"
@@ -1752,6 +1752,10 @@ Resources:
             Fn::GetAtt:
               - "CognitoNestedStack"
               - "Outputs.CognitoManagedProviders"
+          CognitoAccountLinkApi:
+            Fn::GetAtt:
+              - "CognitoNestedStack"
+              - "Outputs.CognitoAccountLinkApi"
           agentComposerMcpOAuthClientId:
             Fn::GetAtt:
               - "CognitoNestedStack"
@@ -2150,6 +2154,12 @@ Outputs:
       Fn::GetAtt:
         - "CognitoNestedStack"
         - "Outputs.CognitoManagedProviders"
+  CognitoAccountLinkApi:
+    Description: "Public Cognito sign-in configuration."
+    Value:
+      Fn::GetAtt:
+        - "CognitoNestedStack"
+        - "Outputs.CognitoAccountLinkApi"
   ArtifactBucketName:
     Description: "Buyer-owned bucket that contains staged WP Suite deployment artifacts."
     Value:

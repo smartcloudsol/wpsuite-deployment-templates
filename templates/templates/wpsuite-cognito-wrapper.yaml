@@ -1148,6 +1148,12 @@ Outputs:
       Fn::GetAtt:
         - "WrappedNestedStack"
         - "Outputs.CognitoManagedProviders"
+  CognitoAccountLinkApi:
+    Description: "Forwarded CognitoAccountLinkApi output from wpsuite-cognito.yaml."
+    Value:
+      Fn::GetAtt:
+        - "WrappedNestedStack"
+        - "Outputs.CognitoAccountLinkApi"
   UserPoolId:
     Description: "Forwarded UserPoolId output from wpsuite-cognito.yaml."
     Value:
