@@ -71,6 +71,10 @@ Parameters:
     Type: "String"
     Default: ""
     Description: "Forwarded WP Suite nested stack parameter PostLoginRedirectUrl."
+  SocialSignIn:
+    Type: "String"
+    Default: ""
+    Description: "Forwarded WP Suite nested stack parameter SocialSignIn."
   TokenValidityConfig:
     Type: "String"
     Default: "1,hours,1,hours,30,days"
@@ -353,6 +357,15 @@ Conditions:
       -
         Ref: "DeploymentContextMode"
       - "marketplace_secret"
+  StagedSocialSignIn:
+    Fn::And:
+      -
+        Condition: "CondUseMarketplaceSecret"
+      -
+        Fn::Equals:
+          -
+            Ref: "SocialSignIn"
+          - "staged"
   CondUseResolvedAppName:
     Fn::Equals:
       -
@@ -476,6 +489,17 @@ Resources:
                     Ref: "WpSuiteDeploymentSecretArn"
             -
               Ref: "PostLoginRedirectUrl"
+        SocialSignIn:
+          Fn::If:
+            - "StagedSocialSignIn"
+            -
+              Fn::Sub:
+                - "{{resolve:secretsmanager:${DeploymentSecretArn}:SecretString:CognitoSocialSignIn}}"
+                -
+                  DeploymentSecretArn:
+                    Ref: "WpSuiteDeploymentSecretArn"
+            -
+              Ref: "SocialSignIn"
         TokenValidityConfig:
           Fn::If:
             - "CondUseMarketplaceSecret"
@@ -1094,6 +1118,36 @@ Outputs:
         - "WpSuiteMarketplace"
         - "DeploymentAccess"
         - "ProductCode"
+  CognitoLoginOrigin:
+    Description: "Forwarded CognitoLoginOrigin output from wpsuite-cognito.yaml."
+    Value:
+      Fn::GetAtt:
+        - "WrappedNestedStack"
+        - "Outputs.CognitoLoginOrigin"
+  CognitoProviderCallback:
+    Description: "Forwarded CognitoProviderCallback output from wpsuite-cognito.yaml."
+    Value:
+      Fn::GetAtt:
+        - "WrappedNestedStack"
+        - "Outputs.CognitoProviderCallback"
+  CognitoWebClientId:
+    Description: "Forwarded CognitoWebClientId output from wpsuite-cognito.yaml."
+    Value:
+      Fn::GetAtt:
+        - "WrappedNestedStack"
+        - "Outputs.CognitoWebClientId"
+  CognitoWebProviders:
+    Description: "Forwarded CognitoWebProviders output from wpsuite-cognito.yaml."
+    Value:
+      Fn::GetAtt:
+        - "WrappedNestedStack"
+        - "Outputs.CognitoWebProviders"
+  CognitoManagedProviders:
+    Description: "Forwarded CognitoManagedProviders output from wpsuite-cognito.yaml."
+    Value:
+      Fn::GetAtt:
+        - "WrappedNestedStack"
+        - "Outputs.CognitoManagedProviders"
   UserPoolId:
     Description: "Forwarded UserPoolId output from wpsuite-cognito.yaml."
     Value:

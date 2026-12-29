@@ -22,7 +22,7 @@ Parameters:
     Description: "Create Cognito resources in this nested stack. When false, only existing identity outputs are exposed."
   TemplateVersion:
     Type: "String"
-    Default: "v1.1.60"
+    Default: "v1.1.61"
     Description: "Immutable WP Suite deployment template version."
   ArtifactRootPrefix:
     Type: "String"
@@ -62,6 +62,12 @@ Parameters:
     AllowedPattern: "^[a-z][a-z0-9-]{0,31}$"
     Description: "Environment identity included in the versioned integration contract."
     MaxLength: 32
+  SocialSignIn:
+    Type: "String"
+    Default: ""
+    AllowedPattern: "^(?:|v1[|]v2[567][.]0(?:[|](?:off[|][|]|(?:hold|web)[|]wpsuite/social/[A-Za-z0-9_./-]{1,128}-[A-Za-z0-9]{6}[|][a-zA-Z0-9-]{32,64})){4})$"
+    Description: "Pinned buyer Secrets Manager references for linked social identities. Empty leaves social sign-in disabled."
+    MaxLength: 1024
   TokenValidityConfig:
     Type: "String"
     Default: "1,hours,1,hours,30,days"
@@ -558,6 +564,73 @@ Rules:
               Ref: "EnablePreTokenGeneration"
             - "true"
         AssertDescription: "A claims provider requires the pre-token generation trigger."
+  SocialPoolRequirements:
+    RuleCondition:
+      Fn::Not:
+        -
+          Fn::Equals:
+            -
+              Ref: "SocialSignIn"
+            - ""
+    Assertions:
+      -
+        Assert:
+          Fn::Equals:
+            -
+              Ref: "Enabled"
+            - "true"
+        AssertDescription: "Enabled is required for managed social sign-in."
+      -
+        Assert:
+          Fn::Equals:
+            -
+              Ref: "CreateUserPool"
+            - "true"
+        AssertDescription: "CreateUserPool is required for managed social sign-in."
+      -
+        Assert:
+          Fn::Equals:
+            -
+              Ref: "EnablePreSignUp"
+            - "true"
+        AssertDescription: "EnablePreSignUp is required for managed social sign-in."
+      -
+        Assert:
+          Fn::Equals:
+            -
+              Ref: "CreateCustomDomain"
+            - "true"
+        AssertDescription: "CreateCustomDomain is required for managed social sign-in."
+      -
+        Assert:
+          Fn::Not:
+            -
+              Fn::Equals:
+                -
+                  Ref: "UserPoolCustomDomainSubdomain"
+                - ""
+        AssertDescription: "Configure a login domain."
+      -
+        Assert:
+          Fn::Contains:
+            -
+              Ref: "OAuthScopes"
+            - "openid"
+        AssertDescription: "Missing OAuth scope openid"
+      -
+        Assert:
+          Fn::Contains:
+            -
+              Ref: "OAuthScopes"
+            - "email"
+        AssertDescription: "Missing OAuth scope email"
+      -
+        Assert:
+          Fn::Contains:
+            -
+              Ref: "OAuthScopes"
+            - "aws.cognito.signin.user.admin"
+        AssertDescription: "Missing OAuth scope aws.cognito.signin.user.admin"
 Conditions:
   TemplateEnabled:
     Fn::Equals:
@@ -1421,6 +1494,189 @@ Conditions:
         Condition: "TemplateEnabled"
       -
         Condition: "CondCreateUserPool"
+  HasSocialSignIn:
+    Fn::Not:
+      -
+        Fn::Equals:
+          -
+            Ref: "SocialSignIn"
+          - ""
+  ManageGoogle:
+    Fn::And:
+      -
+        Condition: "CondCreateUserPool"
+      -
+        Condition: "HasSocialSignIn"
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Fn::Select:
+                  - 2
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "SocialSignIn"
+                            - "||||||||||||||"
+              - "off"
+  AllowWebGoogle:
+    Fn::And:
+      -
+        Condition: "ManageGoogle"
+      -
+        Fn::Equals:
+          -
+            Fn::Select:
+              - 2
+              -
+                Fn::Split:
+                  - "|"
+                  -
+                    Fn::Join:
+                      - ""
+                      -
+                        -
+                          Ref: "SocialSignIn"
+                        - "||||||||||||||"
+          - "web"
+  ManageFacebook:
+    Fn::And:
+      -
+        Condition: "CondCreateUserPool"
+      -
+        Condition: "HasSocialSignIn"
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Fn::Select:
+                  - 5
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "SocialSignIn"
+                            - "||||||||||||||"
+              - "off"
+  AllowWebFacebook:
+    Fn::And:
+      -
+        Condition: "ManageFacebook"
+      -
+        Fn::Equals:
+          -
+            Fn::Select:
+              - 5
+              -
+                Fn::Split:
+                  - "|"
+                  -
+                    Fn::Join:
+                      - ""
+                      -
+                        -
+                          Ref: "SocialSignIn"
+                        - "||||||||||||||"
+          - "web"
+  ManageSignInWithApple:
+    Fn::And:
+      -
+        Condition: "CondCreateUserPool"
+      -
+        Condition: "HasSocialSignIn"
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Fn::Select:
+                  - 8
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "SocialSignIn"
+                            - "||||||||||||||"
+              - "off"
+  AllowWebSignInWithApple:
+    Fn::And:
+      -
+        Condition: "ManageSignInWithApple"
+      -
+        Fn::Equals:
+          -
+            Fn::Select:
+              - 8
+              -
+                Fn::Split:
+                  - "|"
+                  -
+                    Fn::Join:
+                      - ""
+                      -
+                        -
+                          Ref: "SocialSignIn"
+                        - "||||||||||||||"
+          - "web"
+  ManageLoginWithAmazon:
+    Fn::And:
+      -
+        Condition: "CondCreateUserPool"
+      -
+        Condition: "HasSocialSignIn"
+      -
+        Fn::Not:
+          -
+            Fn::Equals:
+              -
+                Fn::Select:
+                  - 11
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "SocialSignIn"
+                            - "||||||||||||||"
+              - "off"
+  AllowWebLoginWithAmazon:
+    Fn::And:
+      -
+        Condition: "ManageLoginWithAmazon"
+      -
+        Fn::Equals:
+          -
+            Fn::Select:
+              - 11
+              -
+                Fn::Split:
+                  - "|"
+                  -
+                    Fn::Join:
+                      - ""
+                      -
+                        -
+                          Ref: "SocialSignIn"
+                        - "||||||||||||||"
+          - "web"
   UserPoolClientTemplateEnabledCondition:
     Fn::And:
       -
@@ -2714,6 +2970,511 @@ Resources:
       UserPoolId:
         Ref: "UserPool"
     Condition: "AdminGroupTemplateEnabledCondition"
+  SocialGoogle:
+    Type: "AWS::Cognito::UserPoolIdentityProvider"
+    Properties:
+      UserPoolId:
+        Fn::If:
+          - "CondCreateUserPool"
+          -
+            Ref: "UserPool"
+          -
+            Ref: "ExistingUserPoolId"
+      ProviderName: "Google"
+      ProviderType: "Google"
+      ProviderDetails:
+        authorize_scopes: "openid email"
+        client_id:
+          Fn::Join:
+            - ""
+            -
+              - "{{resolve:secretsmanager:arn:"
+              -
+                Ref: "AWS::Partition"
+              - ":secretsmanager:"
+              -
+                Ref: "AWS::Region"
+              - ":"
+              -
+                Ref: "AWS::AccountId"
+              - ":secret:"
+              -
+                Fn::Select:
+                  - 3
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "SocialSignIn"
+                            - "||||||||||||||"
+              - ":SecretString:client_id::"
+              -
+                Fn::Select:
+                  - 4
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "SocialSignIn"
+                            - "||||||||||||||"
+              - "}}"
+        client_secret:
+          Fn::Join:
+            - ""
+            -
+              - "{{resolve:secretsmanager:arn:"
+              -
+                Ref: "AWS::Partition"
+              - ":secretsmanager:"
+              -
+                Ref: "AWS::Region"
+              - ":"
+              -
+                Ref: "AWS::AccountId"
+              - ":secret:"
+              -
+                Fn::Select:
+                  - 3
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "SocialSignIn"
+                            - "||||||||||||||"
+              - ":SecretString:client_secret::"
+              -
+                Fn::Select:
+                  - 4
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "SocialSignIn"
+                            - "||||||||||||||"
+              - "}}"
+      AttributeMapping:
+        username: "sub"
+    DeletionPolicy: "RetainExceptOnCreate"
+    Condition: "ManageGoogle"
+  SocialFacebook:
+    Type: "AWS::Cognito::UserPoolIdentityProvider"
+    Properties:
+      UserPoolId:
+        Fn::If:
+          - "CondCreateUserPool"
+          -
+            Ref: "UserPool"
+          -
+            Ref: "ExistingUserPoolId"
+      ProviderName: "Facebook"
+      ProviderType: "Facebook"
+      ProviderDetails:
+        authorize_scopes: "public_profile,email"
+        api_version:
+          Fn::Select:
+            - 1
+            -
+              Fn::Split:
+                - "|"
+                -
+                  Fn::Join:
+                    - ""
+                    -
+                      -
+                        Ref: "SocialSignIn"
+                      - "||||||||||||||"
+        client_id:
+          Fn::Join:
+            - ""
+            -
+              - "{{resolve:secretsmanager:arn:"
+              -
+                Ref: "AWS::Partition"
+              - ":secretsmanager:"
+              -
+                Ref: "AWS::Region"
+              - ":"
+              -
+                Ref: "AWS::AccountId"
+              - ":secret:"
+              -
+                Fn::Select:
+                  - 6
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "SocialSignIn"
+                            - "||||||||||||||"
+              - ":SecretString:client_id::"
+              -
+                Fn::Select:
+                  - 7
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "SocialSignIn"
+                            - "||||||||||||||"
+              - "}}"
+        client_secret:
+          Fn::Join:
+            - ""
+            -
+              - "{{resolve:secretsmanager:arn:"
+              -
+                Ref: "AWS::Partition"
+              - ":secretsmanager:"
+              -
+                Ref: "AWS::Region"
+              - ":"
+              -
+                Ref: "AWS::AccountId"
+              - ":secret:"
+              -
+                Fn::Select:
+                  - 6
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "SocialSignIn"
+                            - "||||||||||||||"
+              - ":SecretString:client_secret::"
+              -
+                Fn::Select:
+                  - 7
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "SocialSignIn"
+                            - "||||||||||||||"
+              - "}}"
+      AttributeMapping:
+        username: "id"
+    DeletionPolicy: "RetainExceptOnCreate"
+    Condition: "ManageFacebook"
+  SocialSignInWithApple:
+    Type: "AWS::Cognito::UserPoolIdentityProvider"
+    Properties:
+      UserPoolId:
+        Fn::If:
+          - "CondCreateUserPool"
+          -
+            Ref: "UserPool"
+          -
+            Ref: "ExistingUserPoolId"
+      ProviderName: "SignInWithApple"
+      ProviderType: "SignInWithApple"
+      ProviderDetails:
+        authorize_scopes: "email"
+        client_id:
+          Fn::Join:
+            - ""
+            -
+              - "{{resolve:secretsmanager:arn:"
+              -
+                Ref: "AWS::Partition"
+              - ":secretsmanager:"
+              -
+                Ref: "AWS::Region"
+              - ":"
+              -
+                Ref: "AWS::AccountId"
+              - ":secret:"
+              -
+                Fn::Select:
+                  - 9
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "SocialSignIn"
+                            - "||||||||||||||"
+              - ":SecretString:client_id::"
+              -
+                Fn::Select:
+                  - 10
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "SocialSignIn"
+                            - "||||||||||||||"
+              - "}}"
+        key_id:
+          Fn::Join:
+            - ""
+            -
+              - "{{resolve:secretsmanager:arn:"
+              -
+                Ref: "AWS::Partition"
+              - ":secretsmanager:"
+              -
+                Ref: "AWS::Region"
+              - ":"
+              -
+                Ref: "AWS::AccountId"
+              - ":secret:"
+              -
+                Fn::Select:
+                  - 9
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "SocialSignIn"
+                            - "||||||||||||||"
+              - ":SecretString:key_id::"
+              -
+                Fn::Select:
+                  - 10
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "SocialSignIn"
+                            - "||||||||||||||"
+              - "}}"
+        team_id:
+          Fn::Join:
+            - ""
+            -
+              - "{{resolve:secretsmanager:arn:"
+              -
+                Ref: "AWS::Partition"
+              - ":secretsmanager:"
+              -
+                Ref: "AWS::Region"
+              - ":"
+              -
+                Ref: "AWS::AccountId"
+              - ":secret:"
+              -
+                Fn::Select:
+                  - 9
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "SocialSignIn"
+                            - "||||||||||||||"
+              - ":SecretString:team_id::"
+              -
+                Fn::Select:
+                  - 10
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "SocialSignIn"
+                            - "||||||||||||||"
+              - "}}"
+        private_key:
+          Fn::Join:
+            - ""
+            -
+              - "{{resolve:secretsmanager:arn:"
+              -
+                Ref: "AWS::Partition"
+              - ":secretsmanager:"
+              -
+                Ref: "AWS::Region"
+              - ":"
+              -
+                Ref: "AWS::AccountId"
+              - ":secret:"
+              -
+                Fn::Select:
+                  - 9
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "SocialSignIn"
+                            - "||||||||||||||"
+              - ":SecretString:private_key::"
+              -
+                Fn::Select:
+                  - 10
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "SocialSignIn"
+                            - "||||||||||||||"
+              - "}}"
+      AttributeMapping:
+        username: "sub"
+    DeletionPolicy: "RetainExceptOnCreate"
+    Condition: "ManageSignInWithApple"
+  SocialLoginWithAmazon:
+    Type: "AWS::Cognito::UserPoolIdentityProvider"
+    Properties:
+      UserPoolId:
+        Fn::If:
+          - "CondCreateUserPool"
+          -
+            Ref: "UserPool"
+          -
+            Ref: "ExistingUserPoolId"
+      ProviderName: "LoginWithAmazon"
+      ProviderType: "LoginWithAmazon"
+      ProviderDetails:
+        authorize_scopes: "profile"
+        client_id:
+          Fn::Join:
+            - ""
+            -
+              - "{{resolve:secretsmanager:arn:"
+              -
+                Ref: "AWS::Partition"
+              - ":secretsmanager:"
+              -
+                Ref: "AWS::Region"
+              - ":"
+              -
+                Ref: "AWS::AccountId"
+              - ":secret:"
+              -
+                Fn::Select:
+                  - 12
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "SocialSignIn"
+                            - "||||||||||||||"
+              - ":SecretString:client_id::"
+              -
+                Fn::Select:
+                  - 13
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "SocialSignIn"
+                            - "||||||||||||||"
+              - "}}"
+        client_secret:
+          Fn::Join:
+            - ""
+            -
+              - "{{resolve:secretsmanager:arn:"
+              -
+                Ref: "AWS::Partition"
+              - ":secretsmanager:"
+              -
+                Ref: "AWS::Region"
+              - ":"
+              -
+                Ref: "AWS::AccountId"
+              - ":secret:"
+              -
+                Fn::Select:
+                  - 12
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "SocialSignIn"
+                            - "||||||||||||||"
+              - ":SecretString:client_secret::"
+              -
+                Fn::Select:
+                  - 13
+                  -
+                    Fn::Split:
+                      - "|"
+                      -
+                        Fn::Join:
+                          - ""
+                          -
+                            -
+                              Ref: "SocialSignIn"
+                            - "||||||||||||||"
+              - "}}"
+      AttributeMapping:
+        username: "user_id"
+    DeletionPolicy: "RetainExceptOnCreate"
+    Condition: "ManageLoginWithAmazon"
   UserPoolClient:
     Type: "AWS::Cognito::UserPoolClient"
     Properties:
@@ -2775,6 +3536,34 @@ Resources:
       PreventUserExistenceErrors: "ENABLED"
       SupportedIdentityProviders:
         - "COGNITO"
+        -
+          Fn::If:
+            - "AllowWebGoogle"
+            -
+              Ref: "SocialGoogle"
+            -
+              Ref: "AWS::NoValue"
+        -
+          Fn::If:
+            - "AllowWebFacebook"
+            -
+              Ref: "SocialFacebook"
+            -
+              Ref: "AWS::NoValue"
+        -
+          Fn::If:
+            - "AllowWebSignInWithApple"
+            -
+              Ref: "SocialSignInWithApple"
+            -
+              Ref: "AWS::NoValue"
+        -
+          Fn::If:
+            - "AllowWebLoginWithAmazon"
+            -
+              Ref: "SocialLoginWithAmazon"
+            -
+              Ref: "AWS::NoValue"
       AllowedOAuthFlowsUserPoolClient: true
       AllowedOAuthFlows:
         - "code"
@@ -3844,18 +4633,6 @@ Resources:
               -
                 Effect: "Allow"
                 Action:
-                  - "cognito-idp:AdminLinkProviderForUser"
-                  - "cognito-idp:ListUsers"
-                Resource:
-                  Fn::If:
-                    - "CondCreateUserPool"
-                    -
-                      Fn::Sub: "arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/*"
-                    -
-                      Fn::Sub: "arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/${ExistingUserPoolId}"
-              -
-                Effect: "Allow"
-                Action:
                   - "ssm:GetParameter"
                 Resource:
                   Fn::Sub:
@@ -3955,7 +4732,11 @@ Resources:
                       Ref: "AppName"
           RECAPTCHA_SCORE_THRESHOLD:
             Ref: "RecaptchaScoreThreshold"
-          ENABLE_EXTERNAL_IDP_LINKING: "true"
+          REQUIRE_PRELINK:
+            Fn::If:
+              - "HasSocialSignIn"
+              - "true"
+              - "false"
       Tags:
         -
           Key: "aws-apn-id"
@@ -4111,7 +4892,6 @@ Resources:
                 Effect: "Allow"
                 Action:
                   - "cognito-idp:AdminAddUserToGroup"
-                  - "cognito-idp:AdminUpdateUserAttributes"
                 Resource:
                   Fn::If:
                     - "CondCreateUserPool"
@@ -4204,7 +4984,6 @@ Resources:
                             -
                               Ref: "AdminGroupName"
                             - ""
-          VERIFY_EMAIL_ON_CONFIRM: "true"
           IDENTITY_EVENTS_ENABLED:
             Fn::If:
               - "PublishIdentityEvents"
@@ -4687,6 +5466,142 @@ Outputs:
         - "WpSuiteMarketplace"
         - "DeploymentAccess"
         - "ProductCode"
+  CognitoLoginOrigin:
+    Description: "Managed login origin."
+    Value:
+      Fn::If:
+        - "CondCreateDomain"
+        -
+          Fn::Join:
+            - ""
+            -
+              - "https://"
+              -
+                Fn::If:
+                  - "CondCreateCustomDomain"
+                  -
+                    Ref: "UserPoolCustomDomainSubdomain"
+                  -
+                    Fn::Join:
+                      - ""
+                      -
+                        -
+                          Ref: "UserPoolCustomDomainSubdomain"
+                        - ".auth."
+                        -
+                          Ref: "AWS::Region"
+                        - ".amazoncognito.com"
+              - ""
+        - ""
+  CognitoProviderCallback:
+    Description: "Register this URI at the social provider."
+    Value:
+      Fn::If:
+        - "CondCreateDomain"
+        -
+          Fn::Join:
+            - ""
+            -
+              - "https://"
+              -
+                Fn::If:
+                  - "CondCreateCustomDomain"
+                  -
+                    Ref: "UserPoolCustomDomainSubdomain"
+                  -
+                    Fn::Join:
+                      - ""
+                      -
+                        -
+                          Ref: "UserPoolCustomDomainSubdomain"
+                        - ".auth."
+                        -
+                          Ref: "AWS::Region"
+                        - ".amazoncognito.com"
+              - "/oauth2/idpresponse"
+        - ""
+  CognitoWebClientId:
+    Description: "Public web client."
+    Value:
+      Fn::If:
+        - "CondCreateUserPool"
+        -
+          Ref: "UserPoolClient"
+        -
+          Ref: "ExistingUserPoolClientId"
+  CognitoWebProviders:
+    Description: "Configured web providers."
+    Value:
+      Fn::If:
+        - "CondCreateUserPool"
+        -
+          Fn::Join:
+            - ","
+            -
+              - "COGNITO"
+              -
+                Fn::If:
+                  - "AllowWebGoogle"
+                  -
+                    Ref: "SocialGoogle"
+                  -
+                    Ref: "AWS::NoValue"
+              -
+                Fn::If:
+                  - "AllowWebFacebook"
+                  -
+                    Ref: "SocialFacebook"
+                  -
+                    Ref: "AWS::NoValue"
+              -
+                Fn::If:
+                  - "AllowWebSignInWithApple"
+                  -
+                    Ref: "SocialSignInWithApple"
+                  -
+                    Ref: "AWS::NoValue"
+              -
+                Fn::If:
+                  - "AllowWebLoginWithAmazon"
+                  -
+                    Ref: "SocialLoginWithAmazon"
+                  -
+                    Ref: "AWS::NoValue"
+        - ""
+  CognitoManagedProviders:
+    Description: "Managed providers including paused providers."
+    Value:
+      Fn::Join:
+        - ","
+        -
+          -
+            Fn::If:
+              - "ManageGoogle"
+              -
+                Ref: "SocialGoogle"
+              -
+                Ref: "AWS::NoValue"
+          -
+            Fn::If:
+              - "ManageFacebook"
+              -
+                Ref: "SocialFacebook"
+              -
+                Ref: "AWS::NoValue"
+          -
+            Fn::If:
+              - "ManageSignInWithApple"
+              -
+                Ref: "SocialSignInWithApple"
+              -
+                Ref: "AWS::NoValue"
+          -
+            Fn::If:
+              - "ManageLoginWithAmazon"
+              -
+                Ref: "SocialLoginWithAmazon"
+              -
+                Ref: "AWS::NoValue"
   TemplateVersion:
     Description: "Template version used for this nested stack."
     Value:
