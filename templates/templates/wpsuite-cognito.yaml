@@ -22,7 +22,7 @@ Parameters:
     Description: "Create Cognito resources in this nested stack. When false, only existing identity outputs are exposed."
   TemplateVersion:
     Type: "String"
-    Default: "v1.1.62"
+    Default: "v1.1.63"
     Description: "Immutable WP Suite deployment template version."
   ArtifactRootPrefix:
     Type: "String"
@@ -2839,6 +2839,17 @@ Resources:
               - true
               - false
       LambdaConfig:
+        InboundFederation:
+          Fn::If:
+            - "HasSocialSignIn"
+            -
+              LambdaArn:
+                Fn::GetAtt:
+                  - "PreSignUpFunction"
+                  - "Arn"
+              LambdaVersion: "V1_0"
+            -
+              Ref: "AWS::NoValue"
         PreSignUp:
           Fn::If:
             - "CondEnablePreSignUp"
@@ -3120,6 +3131,30 @@ Resources:
               - "}}"
       AttributeMapping:
         username: "sub"
+        email:
+          Fn::If:
+            - "CondRequireEmailAttribute"
+            - "email"
+            -
+              Ref: "AWS::NoValue"
+        given_name:
+          Fn::If:
+            - "CondRequireGivenNameAttribute"
+            - "given_name"
+            -
+              Ref: "AWS::NoValue"
+        family_name:
+          Fn::If:
+            - "CondRequireFamilyNameAttribute"
+            - "family_name"
+            -
+              Ref: "AWS::NoValue"
+        phone_number:
+          Fn::If:
+            - "CondRequirePhoneNumberAttribute"
+            - "phone_number"
+            -
+              Ref: "AWS::NoValue"
     DeletionPolicy: "RetainExceptOnCreate"
     Condition: "ManageGoogle"
   SocialFacebook:
@@ -3235,6 +3270,30 @@ Resources:
               - "}}"
       AttributeMapping:
         username: "id"
+        email:
+          Fn::If:
+            - "CondRequireEmailAttribute"
+            - "email"
+            -
+              Ref: "AWS::NoValue"
+        given_name:
+          Fn::If:
+            - "CondRequireGivenNameAttribute"
+            - "first_name"
+            -
+              Ref: "AWS::NoValue"
+        family_name:
+          Fn::If:
+            - "CondRequireFamilyNameAttribute"
+            - "last_name"
+            -
+              Ref: "AWS::NoValue"
+        phone_number:
+          Fn::If:
+            - "CondRequirePhoneNumberAttribute"
+            - "phone_number"
+            -
+              Ref: "AWS::NoValue"
     DeletionPolicy: "RetainExceptOnCreate"
     Condition: "ManageFacebook"
   SocialSignInWithApple:
@@ -3421,6 +3480,30 @@ Resources:
               - "}}"
       AttributeMapping:
         username: "sub"
+        email:
+          Fn::If:
+            - "CondRequireEmailAttribute"
+            - "email"
+            -
+              Ref: "AWS::NoValue"
+        given_name:
+          Fn::If:
+            - "CondRequireGivenNameAttribute"
+            - "firstName"
+            -
+              Ref: "AWS::NoValue"
+        family_name:
+          Fn::If:
+            - "CondRequireFamilyNameAttribute"
+            - "lastName"
+            -
+              Ref: "AWS::NoValue"
+        phone_number:
+          Fn::If:
+            - "CondRequirePhoneNumberAttribute"
+            - "phone_number"
+            -
+              Ref: "AWS::NoValue"
     DeletionPolicy: "RetainExceptOnCreate"
     Condition: "ManageSignInWithApple"
   SocialLoginWithAmazon:
@@ -3523,6 +3606,30 @@ Resources:
               - "}}"
       AttributeMapping:
         username: "user_id"
+        email:
+          Fn::If:
+            - "CondRequireEmailAttribute"
+            - "email"
+            -
+              Ref: "AWS::NoValue"
+        given_name:
+          Fn::If:
+            - "CondRequireGivenNameAttribute"
+            - "given_name"
+            -
+              Ref: "AWS::NoValue"
+        family_name:
+          Fn::If:
+            - "CondRequireFamilyNameAttribute"
+            - "family_name"
+            -
+              Ref: "AWS::NoValue"
+        phone_number:
+          Fn::If:
+            - "CondRequirePhoneNumberAttribute"
+            - "phone_number"
+            -
+              Ref: "AWS::NoValue"
     DeletionPolicy: "RetainExceptOnCreate"
     Condition: "ManageLoginWithAmazon"
   UserPoolClient:
@@ -5038,6 +5145,34 @@ Resources:
                       Ref: "AppName"
           RECAPTCHA_SCORE_THRESHOLD:
             Ref: "RecaptchaScoreThreshold"
+          MANAGED_SOCIAL_PROVIDERS:
+            Fn::Join:
+              - ","
+              -
+                -
+                  Fn::If:
+                    - "ManageGoogle"
+                    - "Google"
+                    -
+                      Ref: "AWS::NoValue"
+                -
+                  Fn::If:
+                    - "ManageFacebook"
+                    - "Facebook"
+                    -
+                      Ref: "AWS::NoValue"
+                -
+                  Fn::If:
+                    - "ManageSignInWithApple"
+                    - "SignInWithApple"
+                    -
+                      Ref: "AWS::NoValue"
+                -
+                  Fn::If:
+                    - "ManageLoginWithAmazon"
+                    - "LoginWithAmazon"
+                    -
+                      Ref: "AWS::NoValue"
           REQUIRE_PRELINK:
             Fn::If:
               - "HasSocialSignIn"

@@ -11,7 +11,7 @@ Parameters:
     Description: "Marketplace-provided bucket region that contains the reviewed WP Suite templates."
   MPS3KeyPrefix:
     Type: "String"
-    Default: "releases/v1.1.62/templates/templates"
+    Default: "releases/v1.1.63/templates/templates"
     Description: "S3 key prefix for the reviewed WP Suite nested CloudFormation templates."
   WpSuiteDeploymentSecretArn:
     Type: "String"
@@ -2040,7 +2040,7 @@ Resources:
         Ref: "WpSuiteDeploymentNonce"
       ExpectedAwsAccountId:
         Ref: "WpSuiteExpectedAwsAccountId"
-      TemplateVersion: "v1.1.62"
+      TemplateVersion: "v1.1.63"
       RuntimeArtifactRevision: "mcp-admin-v1"
       RequireResolvedAppNames: "true"
       UseEmailIntake: "true"
@@ -2062,7 +2062,7 @@ Resources:
           -
             -
               Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-            - "v1.1.62/"
+            - "v1.1.63/"
       StackArtifactPrefix:
         Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
       ArtifactIngressRoleArn:
@@ -2280,7 +2280,7 @@ Resources:
               Fn::GetAtt:
                 - "ArtifactStager"
                 - "TemplateVersion"
-            - "v1.1.62"
+            - "v1.1.63"
         ArtifactBucketName:
           Ref: "DeploymentArtifactBucket"
         ArtifactRootPrefix:
@@ -2296,7 +2296,7 @@ Resources:
                 -
                   -
                     Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-                  - "v1.1.62/"
+                  - "v1.1.63/"
         LogRetentionDays:
           Ref: "LogRetentionDays"
         Enabled:
@@ -2586,7 +2586,7 @@ Resources:
               Fn::GetAtt:
                 - "ArtifactStager"
                 - "TemplateVersion"
-            - "v1.1.62"
+            - "v1.1.63"
         ArtifactBucketName:
           Ref: "DeploymentArtifactBucket"
         ArtifactRootPrefix:
@@ -2602,7 +2602,7 @@ Resources:
                 -
                   -
                     Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-                  - "v1.1.62/"
+                  - "v1.1.63/"
         UserPoolId:
           Fn::If:
             - "HasExistingUserPoolId"
@@ -2828,7 +2828,7 @@ Resources:
               Fn::GetAtt:
                 - "ArtifactStager"
                 - "TemplateVersion"
-            - "v1.1.62"
+            - "v1.1.63"
         ArtifactBucketName:
           Ref: "DeploymentArtifactBucket"
         ArtifactRootPrefix:
@@ -2844,7 +2844,7 @@ Resources:
                 -
                   -
                     Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-                  - "v1.1.62/"
+                  - "v1.1.63/"
         LogRetentionDays:
           Ref: "FlowLogRetentionDays"
         IntegrationEventBusName:
@@ -3181,7 +3181,7 @@ Resources:
               Fn::GetAtt:
                 - "ArtifactStager"
                 - "TemplateVersion"
-            - "v1.1.62"
+            - "v1.1.63"
         ArtifactBucketName:
           Ref: "DeploymentArtifactBucket"
         ArtifactRootPrefix:
@@ -3197,7 +3197,7 @@ Resources:
                 -
                   -
                     Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-                  - "v1.1.62/"
+                  - "v1.1.63/"
         LogRetentionDays:
           Ref: "LogRetentionDays"
         IntegrationEventBusName:
@@ -3676,7 +3676,7 @@ Resources:
               Fn::GetAtt:
                 - "ArtifactStager"
                 - "TemplateVersion"
-            - "v1.1.62"
+            - "v1.1.63"
         ArtifactBucketName:
           Ref: "DeploymentArtifactBucket"
         ArtifactRootPrefix:
@@ -3692,7 +3692,7 @@ Resources:
                 -
                   -
                     Fn::Sub: "wpsuite-artifacts/${AWS::StackId}/"
-                  - "v1.1.62/"
+                  - "v1.1.63/"
         LogRetentionDays:
           Ref: "StaticGuardianLogRetentionDays"
         PolicyTemplateUrl:
@@ -3991,7 +3991,7 @@ Resources:
               Fn::GetAtt:
                 - "ArtifactStager"
                 - "TemplateVersion"
-            - "v1.1.62"
+            - "v1.1.63"
         LogRetentionDays:
           Ref: "LogRetentionDays"
         BackupSelectionTagValue:
@@ -4116,7 +4116,7 @@ Resources:
             Fn::GetAtt:
               - "ArtifactIngressRole"
               - "Arn"
-          templateVersion: "v1.1.62"
+          templateVersion: "v1.1.63"
           deploymentControlProtocolVersion: "2"
         cognito:
           deployed:
