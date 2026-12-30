@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-30T13:53:10.192Z",
-  "templateVersion": "v1.1.64",
+  "generatedAt": "2026-12-30T16:26:41.564Z",
+  "templateVersion": "v1.1.65",
   "sourceProject": "@wpsuite/deployment-orchestration",
   "sourceGeneratedDirectory": "generated/commerce-candidate/templates",
   "templates": [
@@ -116,7 +116,7 @@
       "name": "wpsuite-deployment-update-access-repair.yaml",
       "kind": "update-access-repair",
       "path": "templates/wpsuite-deployment-update-access-repair.yaml",
-      "description": "WP Suite deployment update access repair (v1.1.64)"
+      "description": "WP Suite deployment update access repair (v1.1.65)"
     },
     {
       "name": "wpsuite-lambda-execution-access-managed.yaml",
