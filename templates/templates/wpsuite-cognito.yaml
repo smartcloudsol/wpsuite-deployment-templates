@@ -22,7 +22,7 @@ Parameters:
     Description: "Create Cognito resources in this nested stack. When false, only existing identity outputs are exposed."
   TemplateVersion:
     Type: "String"
-    Default: "v1.1.63"
+    Default: "v1.1.64"
     Description: "Immutable WP Suite deployment template version."
   ArtifactRootPrefix:
     Type: "String"
@@ -1677,6 +1677,12 @@ Conditions:
                           Ref: "SocialSignIn"
                         - "||||||||||||||"
           - "web"
+  LinkedProfileReadPolicyTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "HasSocialSignIn"
   UserPoolClientTemplateEnabledCondition:
     Fn::And:
       -
@@ -1704,6 +1710,12 @@ Conditions:
                         - "||||||||||||||"
           - "v2"
   AccountLinkTransactionsTemplateEnabledCondition:
+    Fn::And:
+      -
+        Condition: "TemplateEnabled"
+      -
+        Condition: "EnableAccountLink"
+  AccountLinkLogGroupTemplateEnabledCondition:
     Fn::And:
       -
         Condition: "TemplateEnabled"
@@ -3137,6 +3149,12 @@ Resources:
             - "email"
             -
               Ref: "AWS::NoValue"
+        email_verified:
+          Fn::If:
+            - "CondRequireEmailAttribute"
+            - "email_verified"
+            -
+              Ref: "AWS::NoValue"
         given_name:
           Fn::If:
             - "CondRequireGivenNameAttribute"
@@ -3153,6 +3171,12 @@ Resources:
           Fn::If:
             - "CondRequirePhoneNumberAttribute"
             - "phone_number"
+            -
+              Ref: "AWS::NoValue"
+        phone_number_verified:
+          Fn::If:
+            - "CondRequirePhoneNumberAttribute"
+            - "phone_number_verified"
             -
               Ref: "AWS::NoValue"
     DeletionPolicy: "RetainExceptOnCreate"
@@ -3276,6 +3300,12 @@ Resources:
             - "email"
             -
               Ref: "AWS::NoValue"
+        email_verified:
+          Fn::If:
+            - "CondRequireEmailAttribute"
+            - "email_verified"
+            -
+              Ref: "AWS::NoValue"
         given_name:
           Fn::If:
             - "CondRequireGivenNameAttribute"
@@ -3292,6 +3322,12 @@ Resources:
           Fn::If:
             - "CondRequirePhoneNumberAttribute"
             - "phone_number"
+            -
+              Ref: "AWS::NoValue"
+        phone_number_verified:
+          Fn::If:
+            - "CondRequirePhoneNumberAttribute"
+            - "phone_number_verified"
             -
               Ref: "AWS::NoValue"
     DeletionPolicy: "RetainExceptOnCreate"
@@ -3486,6 +3522,12 @@ Resources:
             - "email"
             -
               Ref: "AWS::NoValue"
+        email_verified:
+          Fn::If:
+            - "CondRequireEmailAttribute"
+            - "email_verified"
+            -
+              Ref: "AWS::NoValue"
         given_name:
           Fn::If:
             - "CondRequireGivenNameAttribute"
@@ -3502,6 +3544,12 @@ Resources:
           Fn::If:
             - "CondRequirePhoneNumberAttribute"
             - "phone_number"
+            -
+              Ref: "AWS::NoValue"
+        phone_number_verified:
+          Fn::If:
+            - "CondRequirePhoneNumberAttribute"
+            - "phone_number_verified"
             -
               Ref: "AWS::NoValue"
     DeletionPolicy: "RetainExceptOnCreate"
@@ -3612,6 +3660,12 @@ Resources:
             - "email"
             -
               Ref: "AWS::NoValue"
+        email_verified:
+          Fn::If:
+            - "CondRequireEmailAttribute"
+            - "email_verified"
+            -
+              Ref: "AWS::NoValue"
         given_name:
           Fn::If:
             - "CondRequireGivenNameAttribute"
@@ -3630,8 +3684,33 @@ Resources:
             - "phone_number"
             -
               Ref: "AWS::NoValue"
+        phone_number_verified:
+          Fn::If:
+            - "CondRequirePhoneNumberAttribute"
+            - "phone_number_verified"
+            -
+              Ref: "AWS::NoValue"
     DeletionPolicy: "RetainExceptOnCreate"
     Condition: "ManageLoginWithAmazon"
+  LinkedProfileReadPolicy:
+    Type: "AWS::IAM::Policy"
+    Properties:
+      PolicyName: "WpSuiteLinkedProfileRead"
+      Roles:
+        -
+          Ref: "PreSignUpFunctionRole"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          -
+            Effect: "Allow"
+            Action:
+              - "cognito-idp:AdminGetUser"
+            Resource:
+              Fn::GetAtt:
+                - "UserPool"
+                - "Arn"
+    Condition: "LinkedProfileReadPolicyTemplateEnabledCondition"
   UserPoolClient:
     Type: "AWS::Cognito::UserPoolClient"
     Properties:
@@ -3760,6 +3839,19 @@ Resources:
           Value:
             Ref: "PrmTagValue"
     Condition: "AccountLinkTransactionsTemplateEnabledCondition"
+  AccountLinkLogGroup:
+    Type: "AWS::Logs::LogGroup"
+    Properties:
+      LogGroupName:
+        Fn::Sub: "/aws/lambda/wpsuite-link-${UserPool}"
+      RetentionInDays:
+        Ref: "LogRetentionDays"
+      Tags:
+        -
+          Key: "aws-apn-id"
+          Value:
+            Ref: "PrmTagValue"
+    Condition: "AccountLinkLogGroupTemplateEnabledCondition"
   AccountLinkRole:
     Type: "AWS::IAM::Role"
     Properties:
@@ -3797,6 +3889,15 @@ Resources:
                 Resource:
                   Fn::GetAtt:
                     - "AccountLinkTransactions"
+                    - "Arn"
+              -
+                Effect: "Allow"
+                Action:
+                  - "logs:CreateLogStream"
+                  - "logs:PutLogEvents"
+                Resource:
+                  Fn::GetAtt:
+                    - "AccountLinkLogGroup"
                     - "Arn"
               -
                 Fn::If:
@@ -3966,6 +4067,8 @@ Resources:
           Key: "aws-apn-id"
           Value:
             Ref: "PrmTagValue"
+    DependsOn:
+      - "AccountLinkLogGroup"
     Condition: "AccountLinkFunctionTemplateEnabledCondition"
   AccountLinkApi:
     Type: "AWS::ApiGatewayV2::Api"
